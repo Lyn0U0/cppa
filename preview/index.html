@@ -8,7 +8,7 @@
 <meta name="version" content="1.3.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 <script>
@@ -90,6 +90,8 @@
   .lucky-menu .lm-pride { color: #5B4A8A; border-color: transparent; background-image: linear-gradient(#fff, #fff), linear-gradient(90deg, #E46A6A, #F09A55, #F2CF55, #74B874, #5F92D8, #9C72C8); background-origin: border-box; background-clip: padding-box, border-box; }
   /* 頁尾：粉專導流 */
   .site-footer { margin-top: 18px; padding: 12px 4px 4px; border-top: 1px solid #E6DFD5; text-align: center; font-size: 11.5px; line-height: 1.7; color: #8A7E76; }
+  .site-footer .brandline { margin-bottom: 4px; color: #6B5B52; } .site-footer .brandline b { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; letter-spacing: .26em; font-size: 12px; }
+  .site-footer .brandline i { font-family: "Cormorant Garamond", Georgia, serif; font-size: 12.5px; }
   .site-footer a { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 600; color: #6B5B52; text-decoration: none; position: relative;
     transition: color .3s ease, transform .3s cubic-bezier(.3,1.4,.5,1); }
   .site-footer a svg { transition: transform .4s cubic-bezier(.3,1.6,.5,1), color .3s ease; }
@@ -234,9 +236,52 @@
   .modal.hide { opacity: 0; pointer-events: none; }
   .modal .sheet { transition: transform .45s cubic-bezier(.3,1.3,.5,1); }
   .modal.hide .sheet { transform: translateY(40px) scale(.96); }
-  .order { background: #FFFFFF; border: 1px solid #D5D5CE; }
-  .order h4 { font-size: 10px; letter-spacing: .18em; color: #888; font-weight: 500; margin: 0 0 6px; }
-  .order .sec { padding: 14px 20px; border-top: 1px solid #ECECE6; }
+  /* 花束訂製單：復古花店印刷品（奶油紙＋細框＋襯線英文＋植物圖鑑式排版） */
+  .order { --ink: #4E433C; --soft: #8C7E72; --rule: #DCCFBD; position: relative; color: var(--ink); padding: 7px;
+    background: #FBF6EC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cg fill='%235A4636'%3E%3Ccircle cx='7' cy='9' r='.5' opacity='.09'/%3E%3Ccircle cx='31' cy='4' r='.4' opacity='.07'/%3E%3Ccircle cx='52' cy='21' r='.6' opacity='.06'/%3E%3Ccircle cx='18' cy='38' r='.45' opacity='.08'/%3E%3Ccircle cx='44' cy='47' r='.5' opacity='.07'/%3E%3Ccircle cx='9' cy='55' r='.35' opacity='.08'/%3E%3Ccircle cx='38' cy='27' r='.3' opacity='.07'/%3E%3C/g%3E%3C/svg%3E");
+    box-shadow: 0 1px 0 #E6DCCB, 0 10px 28px rgba(90, 70, 50, .10); }
+  .order .frame { border: 1px solid var(--rule); padding: 0 0 4px; }
+  .order .serif { font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif; }
+  .order .brand { text-align: center; padding: 16px 18px 10px; }
+  .order .brand b { display: block; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 19px; letter-spacing: .34em; padding-left: .34em; }
+  .order .brand i { display: block; font-family: "Cormorant Garamond", Georgia, serif; font-size: 12.5px; color: var(--soft); margin-top: 1px; }
+  .order .rule2 { height: 3px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 0 14px; }
+  .order .dash { border-top: 1px dashed var(--rule); margin: 0 18px; }
+  .order .meta { display: flex; justify-content: space-between; align-items: flex-end; padding: 10px 18px 10px; }
+  .order .meta .t { font-size: 15px; font-weight: 500; letter-spacing: .12em; }
+  .order .meta .t small { display: block; font-family: "Cormorant Garamond", Georgia, serif; font-size: 10.5px; letter-spacing: .26em; color: var(--soft); font-weight: 500; }
+  .order .meta .r { text-align: right; font-size: 10.5px; line-height: 1.55; color: var(--soft); }
+  .order .meta .r b { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 14px; color: var(--ink); letter-spacing: .06em; }
+  .order .plate { position: relative; margin: 2px 10px 0; padding: 4px; border: 1px solid var(--rule); background: #fff; }
+  .order .fig { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 11px; color: var(--soft); text-align: center; padding: 5px 0 2px; }
+  .order .ostamp { position: absolute; right: -6px; bottom: 20px; width: 72px; height: 72px; opacity: .78; pointer-events: none; }
+  .order .sec { padding: 12px 18px 10px; }
+  .order h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-weight: 500; font-size: 11px; color: var(--soft); letter-spacing: .1em; }
+  .order h4 span { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 12px; letter-spacing: .22em; color: var(--ink); }
+  .order h4::after { content: ""; flex: 1; border-top: 1px dotted var(--rule); transform: translateY(-3px); }
+  .order .tag { display: inline-block; white-space: nowrap; line-height: 16px; vertical-align: top; padding: 2px 7px 3px; border: 1px solid var(--rule); border-radius: 2px; background: rgba(255, 255, 255, .55); font-size: 11.5px; }
+  .order .tag em { margin-left: 3px; font-style: normal; font-family: "Cormorant Garamond", Georgia, serif; font-size: 12.5px; color: var(--soft); }
+  .order .ltd { display: inline-block; font-size: 8.5px; line-height: 12px; letter-spacing: .1em; color: #A2545F; border: 1px solid rgba(162, 84, 95, .5); border-radius: 2px; padding: 0 3px; margin-left: 3px; vertical-align: 1px; }
+  .order .row { display: flex; align-items: baseline; gap: 6px; font-size: 11.5px; line-height: 1.75; }
+  .order .row .k { color: var(--soft); flex-shrink: 0; } .order .row .lead { flex: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-3px); min-width: 12px; } .order .row .v { text-align: right; }
+  .order .atlas summary { list-style: none; cursor: pointer; user-select: none; font-size: 11px; color: var(--soft); margin-top: 8px; }
+  .order .atlas summary::-webkit-details-marker { display: none; }
+  .order .atlas summary::before { content: "❧  展開植物圖鑑 · Botanical Index"; } .order .atlas[open] summary::before { content: "❧  收合植物圖鑑"; }
+  .order .spec { display: grid; grid-template-columns: 46px 1fr auto; gap: 0 10px; align-items: center; padding: 7px 0; border-bottom: 1px dotted var(--rule); }
+  .order .spec:last-child { border-bottom: 0; }
+  .order .spec .th { width: 46px; height: 46px; border: 1px solid #EAE0D0; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .order .spec .nm { font-size: 12.5px; } .order .spec .nm i { font-family: "Cormorant Garamond", Georgia, serif; font-size: 12px; color: var(--soft); margin-left: 4px; }
+  .order .spec .mn { font-size: 10.5px; color: var(--soft); line-height: 1.45; margin-top: 1px; }
+  .order .spec .cnt { font-family: "Cormorant Garamond", Georgia, serif; font-size: 15px; }
+  .order .msg { font-size: 14px; line-height: 1.75; padding: 2px 4px 0; }
+  .order .msg::before { content: "“"; font-family: "Cormorant Garamond", Georgia, serif; font-size: 26px; line-height: 0; vertical-align: -8px; color: var(--rule); margin-right: 2px; }
+  .order .tofrom { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--soft); margin-top: 8px; }
+  .order .tofrom span b { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; letter-spacing: .16em; margin-right: 6px; color: var(--ink); }
+  .order .poem { font-size: 12px; line-height: 1.8; color: #6A5D54; }
+  .order .fort { margin-top: 8px; padding: 7px 10px; border: 1px dashed var(--rule); font-size: 11.5px; line-height: 1.65; color: #6A5D54; }
+  .order .foot { text-align: center; padding: 10px 18px 12px; }
+  .order .foot b { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; letter-spacing: .3em; font-size: 12px; }
+  .order .foot div { font-size: 10px; color: var(--soft); line-height: 1.6; margin-top: 2px; }
   .act { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; font-size: 18px; line-height: 1; transition: transform .15s; }
   .act span { font-size: 12.5px; }
   .act:active { transform: scale(.95); }
@@ -276,6 +321,7 @@
     <linearGradient id="paperSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3A2A22" stop-opacity=".1"/><stop offset=".45" stop-color="#3A2A22" stop-opacity="0"/><stop offset=".8" stop-color="#FFFFFF" stop-opacity=".08"/><stop offset="1" stop-color="#3A2A22" stop-opacity=".06"/></linearGradient>
     <radialGradient id="backAO" gradientUnits="userSpaceOnUse" cx="180" cy="300" r="170" fx="180" fy="320"><stop offset="0" stop-color="#3A2A22" stop-opacity=".2"/><stop offset=".55" stop-color="#3A2A22" stop-opacity=".07"/><stop offset="1" stop-color="#3A2A22" stop-opacity="0"/></radialGradient>
     <linearGradient id="ribbonSheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".38"/><stop offset=".42" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".75" stop-color="#2B2420" stop-opacity=".06"/><stop offset="1" stop-color="#2B2420" stop-opacity=".2"/></linearGradient>
+    <filter id="haloBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
     <radialGradient id="contactShadow"><stop offset="0" stop-color="#3A2A22" stop-opacity=".26"/><stop offset=".6" stop-color="#3A2A22" stop-opacity=".09"/><stop offset="1" stop-color="#3A2A22" stop-opacity="0"/></radialGradient>
     <!-- 🏳️‍🌈 彩虹驕傲：柔霧漸層紙、彩虹與跨性別條紋（絲帶、愛心貼紙） -->
     <linearGradient id="rbPaper" x1="0" y1="0" x2="1" y2="1"><stop offset="0.000" stop-color="#f5c6c6"/><stop offset="0.200" stop-color="#f9d9be"/><stop offset="0.400" stop-color="#faedbe"/><stop offset="0.600" stop-color="#cae4ca"/><stop offset="0.800" stop-color="#c2d6f0"/><stop offset="1.000" stop-color="#d9c9ea"/></linearGradient>
@@ -430,8 +476,8 @@
   </div>
 
   <!-- 完成：拍立得 / 今日花語收據 -->
-  <div id="receiptModal" class="modal hide absolute inset-0 z-[90] bg-[#E6E6E1] overflow-y-auto no-scrollbar">
-    <div class="sheet min-h-full flex flex-col items-center px-6 pt-8 pb-8" id="receiptBody"></div>
+  <div id="receiptModal" class="modal hide absolute inset-0 z-[90] bg-[#EAE4D8] overflow-y-auto no-scrollbar">
+    <div class="sheet min-h-full flex flex-col items-center px-4 pt-8 pb-8" id="receiptBody"></div>
   </div>
 </div>
 
@@ -1709,10 +1755,62 @@
   const paperOf = c => {
     const col = [...OUTER_COLORS].find(x => x.c === c);
     // ink＝紙張外框：比紙色深一階的同色系細線（不再用深棕墨線）；fold＝摺痕線
-    if (col?.grad) return { base: `url(#${col.grad})`, dark: `url(#${col.grad}Dark)`, light: `url(#${col.grad}Light)`, ink: '#7A5E50', fold: '#7A5E50', gold: '#C9A55A' };
+    if (col?.grad) return { base: `url(#${col.grad})`, dark: `url(#${col.grad}Dark)`, light: `url(#${col.grad}Light)`, ink: col.ink || '#7A5E50', fold: col.ink || '#7A5E50', gold: col.gold || '#C9A55A' };
     if (col?.foil) return { base: c, dark: '#EFE9DC', light: '#FFFFFF', ink: '#B9A06A', fold: '#C9A55A', gold: '#C9A55A' };
     const dark = isDark(c), ink = dark ? mix(c, '#000000', .45) : mix(c, '#3A2A22', .42);
     return { base: c, dark: mix(c, '#2B2420', .1), light: mix(c, '#FFFFFF', dark ? .14 : .3), ink, fold: dark ? '#FFFFFF' : ink, gold: '#C9B07A' };
+  };
+  /* ================= 🧵 Material Engine：包裝紙材質 =================
+     每種材質獨立管理：基礎色 c、透明度 alpha、印刷圖案 print（SVG 小圖磚，重複鋪滿）、
+     燙金 foil（印刷圖案用金色）、外框色 ink。摺痕明暗由基礎色自動推出亮面／暗面兩組圖磚，
+     表面紙紋沿用共用的 paperGrain。全部是 SVG pattern，一次建立、放進共用 defs（匯出時一併帶入）。 */
+  const PAPER_MATERIALS = (() => {
+    const R = rng(23), r = (a, b) => a + R() * (b - a);
+    const sprig = (x, y, s, a, ink) => { // 植物圖鑑線稿：一枝細莖＋對生小葉
+      let g = `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})" fill="none" stroke="${ink}" stroke-width=".55" stroke-linecap="round"><path d="M0 0 C 2 -8, 1 -16, 3 -24"/>`;
+      for (let i = 0; i < 4; i++) { const t = 5 + i * 5; g += `<path d="M${f1(.6 + i * .5)} ${-t} c -5 -1, -7 -4, -7 -6 c 3 0, 6 2, 7 6 Z M${f1(.8 + i * .5)} ${-t - 1} c 5 -1, 7 -4, 7 -6 c -3 0, -6 2, -7 6 Z"/>`; }
+      return g + `<ellipse cx="3" cy="-26" rx="1.8" ry="2.6"/></g>`;
+    };
+    const dashes = (w, rows, ink) => { let d = ''; rows.forEach(y => { let x = 2; while (x < w - 4) { const l = r(4, 13); d += `M${f1(x)} ${y} H${f1(Math.min(w - 2, x + l))} `; x += l + r(2, 3.5); } }); return `<path d="${d}" stroke="${ink}" stroke-opacity=".32" stroke-width=".9" stroke-linecap="round"/>`; };
+    const list = [
+      { id: 'botanical', n: '復古植物圖鑑紙', c: '#F0E7D4', ink: '#8C7458', size: [84, 84], rotate: -4,
+        print: ink => `<g opacity=".42">${sprig(18, 40, 1, -8, ink)}${sprig(62, 82, .8, 12, ink)}</g>` +
+          `<g fill="${ink}" opacity=".38" font-family="Georgia, serif" font-style="italic" font-size="3.6"><text x="26" y="44">Fig. ${(R() * 40 + 2) | 0}</text><text x="40" y="70">Eucalyptus</text></g>` +
+          `<path d="M24 46 H44 M38 72 H60" stroke="${ink}" stroke-width=".3" opacity=".4"/>` },
+      { id: 'score', n: '復古樂譜紙', c: '#F1E9D9', ink: '#7E6A55', size: [120, 46], rotate: -5,
+        print: ink => { let g = `<path d="${[0, 1, 2, 3, 4].map(i => `M0 ${8 + i * 3.6} H120`).join(' ')}" stroke="${ink}" stroke-width=".4" opacity=".4"/>`;
+          [8, 22, 34, 50, 62, 78, 92, 106].forEach((x, i) => { const y = 8 + ((i * 5 + 3) % 8) * 1.8; g += `<ellipse cx="${x}" cy="${f1(y)}" rx="2" ry="1.4" transform="rotate(-20 ${x} ${f1(y)})" fill="${ink}" opacity=".45"/><path d="M${x + 1.8} ${f1(y)} V${f1(y - 10)}" stroke="${ink}" stroke-width=".45" opacity=".45"/>`; });
+          return g + `<path d="M40 2 V24 M84 8 V22" stroke="${ink}" stroke-width=".4" opacity=".4"/>`; } },
+      { id: 'newsprint', n: '法式英文報紙', c: '#ECE5D4', ink: '#6E625A', size: [70, 44], rotate: -6,
+        print: ink => `<path d="M3 6 H40" stroke="${ink}" stroke-opacity=".38" stroke-width="2.4" stroke-linecap="round"/>` + dashes(70, [13, 18, 23, 28, 33, 38], ink) },
+      { id: 'cotton', n: '自然棉紙', c: '#F4EEE1', ink: '#9C8A72', size: [52, 52],
+        print: ink => { let g = ''; for (let i = 0; i < 16; i++) { const x = r(0, 52), y = r(0, 52), a = r(0, 6.3), l = r(5, 14); g += `<path d="M${f1(x)} ${f1(y)} q ${f1(Math.cos(a) * l * .5 + r(-2, 2))} ${f1(Math.sin(a) * l * .5 + r(-2, 2))}, ${f1(Math.cos(a) * l)} ${f1(Math.sin(a) * l)}" fill="none" stroke="${i % 3 ? '#FFFFFF' : ink}" stroke-width="${f1(r(.3, .7))}" opacity="${i % 3 ? .7 : .22}"/>`; } return g; } },
+      { id: 'frost', n: '霧面半透明紙', c: '#E8EDEB', alpha: .74, ink: '#9AA6A2', size: [40, 40], print: () => '' },
+      { id: 'starfoil', n: '燙金星星紙', c: '#F3EDE1', ink: '#B9A06A', foil: true, size: [48, 48],
+        print: () => { const st = (x, y, k) => `<path d="M${x} ${y - 4 * k} Q ${x + .7 * k} ${y - .7 * k}, ${x + 4 * k} ${y} Q ${x + .7 * k} ${y + .7 * k}, ${x} ${y + 4 * k} Q ${x - .7 * k} ${y + .7 * k}, ${x - 4 * k} ${y} Q ${x - .7 * k} ${y - .7 * k}, ${x} ${y - 4 * k} Z" fill="url(#foilGold)"/>`;
+          return st(10, 12, 1.1) + st(34, 30, .8) + st(18, 40, .55) + `<circle cx="40" cy="8" r=".8" fill="#C9A55A"/><circle cx="4" cy="30" r=".6" fill="#C9A55A"/>`; } },
+    ];
+    const tile = (m, bg, ink) => `<rect width="${m.size[0]}" height="${m.size[1]}" fill="${bg}"${m.alpha ? ` fill-opacity="${m.alpha}"` : ''}/>${m.print(ink)}`;
+    let defs = `<linearGradient id="foilGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9D08E"/><stop offset=".5" stop-color="#C9A55A"/><stop offset="1" stop-color="#F3E2B0"/></linearGradient>`;
+    list.forEach(m => {
+      const pat = (suffix, bg, ink) => `<pattern id="mt-${m.id}${suffix}" width="${m.size[0]}" height="${m.size[1]}" patternUnits="userSpaceOnUse"${m.rotate ? ` patternTransform="rotate(${m.rotate})"` : ''}>${tile(m, bg, ink)}</pattern>`;
+      defs += pat('', m.c, m.ink) + pat('Dark', mix(m.c, '#2B2420', .1), mix(m.ink, '#2B2420', .1)) + pat('Light', mix(m.c, '#FFFFFF', .3), m.ink);
+      // 色票：同一塊圖磚縮小成圓點
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${m.size[0]} ${m.size[1]}"><defs><linearGradient id="foilGold"><stop offset="0" stop-color="#E9D08E"/><stop offset="1" stop-color="#C9A55A"/></linearGradient></defs>${tile(m, m.c, m.ink)}</svg>`;
+      m.sw = `url('data:image/svg+xml,${encodeURIComponent(svg)}') center/180% auto, ${m.c}`;
+    });
+    document.querySelector('#globalDefs defs').insertAdjacentHTML('beforeend', defs);
+    return list;
+  })();
+  // 材質加進外層主紙色票（基本色之後、節慶限定色之前）
+  OUTER_COLORS.splice(OUTER_COLORS.findIndex(x => x.id === 'cream') + 1, 0,
+    ...PAPER_MATERIALS.map(m => ({ id: m.id, n: m.n, c: m.c, grad: `mt-${m.id}`, sw: m.sw, ink: m.ink, gold: m.foil ? '#C9A55A' : undefined })));
+  WRAP_SUBS.outer[6] = `5款版型 × ${OUTER_COLORS.length}色`;
+  // 背景襯托：後背紙外圍一圈極淡的柔光／陰影，依紙色與場景明暗決定，讓花束輪廓不會融進背景
+  const backHalo = (w, paths) => {
+    const col = colorOf(OUTER_COLORS, w.outerColor), sc = SCENES[state.scene] || {}, darkPaper = isDark(col.c), darkScene = !!sc.dark;
+    const [c, o] = darkScene ? (darkPaper ? ['#FFF3DE', .22] : ['#000000', .28]) : (darkPaper ? ['#3A2E26', .16] : ['#6A5440', .17]);
+    return `<g filter="url(#haloBlur)" opacity="${o}" transform="translate(0 5)">${paths.map(d => `<path d="${d}" fill="${c}"/>`).join('')}</g>`;
   };
   const SP = p => `stroke="${p.ink}" stroke-width=".9" stroke-opacity=".85" stroke-linejoin="round" stroke-linecap="round"`;
   // 包裝與緞帶的柔和化：剩下的深棕墨線（舊工具 S / line 與直接寫死的 INK）改成該素材同色系的深色
@@ -1840,7 +1938,7 @@
   function backWrapSVG(w, vb) {
     const ao = (BACK_OUTLINE[w.outer] || []).map(d => `<path d="${d}" fill="url(#backAO)"/><path d="${d}" fill="url(#paperGrain)"/>`).join('');
     const p = paperOf(colorOf(OUTER_COLORS, w.outerColor).c);
-    return svgWrap(`<g transform="${backSq(w.outer)}">${softenWrap(OUTER_ART[w.outer].back(p), p.ink)}${ao}</g>`, vb);
+    return svgWrap(`<g transform="${backSq(w.outer)}">${vb ? '' : backHalo(w, BACK_OUTLINE[w.outer] || [])}${softenWrap(OUTER_ART[w.outer].back(p), p.ink)}${ao}</g>`, vb);
   }
   // 前包裝紙左右兩片（side: 'l' | 'r'）；不給 side 時合成一張（給工作台縮圖用）
   const foldArt = (f, side) => f[side].art + (f[side].paths || []).map(d =>
@@ -2369,7 +2467,8 @@
   const sceneDecor = sc => typeof sc.decor === 'function' ? sc.decor() : sc.decor;
   function renderScene() {
     const sc = SCENES[state.scene];
-    $('#scene').style.background = sc.bg;
+    // 中央柔和光暈：襯托花束而不搶焦點（深色場景用暖色微光）
+    $('#scene').style.background = `radial-gradient(ellipse 62% 46% at 50% 40%, ${sc.dark ? 'rgba(255,236,205,.13)' : 'rgba(255,255,255,.55)'}, transparent 72%), ${sc.bg}`;
     $('#scene').innerHTML = sceneDecor(sc);
     $('#gobo').innerHTML = sc.gobo;
     canvasWrap.classList.toggle('scene-dark', !!sc.dark);
@@ -2572,7 +2671,7 @@
     panel.insertAdjacentHTML('beforeend', FOOTER_HTML);
   }
 
-  const FOOTER_HTML = `<footer class="site-footer">歡迎追蹤分享花束 💐 或提供功能建議：<a href="https://www.threads.com/@dear_hamster_p?igshid=NTc4MTIwNjQ2YQ==" target="_blank" rel="noopener" aria-label="在 Threads 追蹤 @dear_hamster_p（另開新分頁）"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.9-.9L3 20.5l1.5-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>@dear_hamster_p</a></footer>`;
+  const FOOTER_HTML = `<footer class="site-footer"><div class="brandline"><b>HAPPY BOUQUET</b> · <i>Flowers that never fade.</i></div>歡迎追蹤分享花束 💐 或提供功能建議：<a href="https://www.threads.com/@dear_hamster_p?igshid=NTc4MTIwNjQ2YQ==" target="_blank" rel="noopener" aria-label="在 Threads 追蹤 @dear_hamster_p（另開新分頁）"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.9-.9L3 20.5l1.5-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>@dear_hamster_p</a></footer>`;
 
   /* ================= 行為 ================= */
   // depth：花莖插入綁結以下的深度（越深花頭越低）；支點沿花莖方向往下移，花莖仍穿過綁結
@@ -2847,7 +2946,7 @@
       ensureCardVisible(); renderTag();
       const m = $('#cMsg'); if (m) m.value = state.card.msg;
       return;
-    } else if (act === 'scene') { state.scene = val; renderScene(); }
+    } else if (act === 'scene') { state.scene = val; renderScene(); renderWraps(); }
     else if (act === 'deco') return addDeco(val);
     else if (act === 'decoclear') { if (!state.decos.length) return toast('畫布上還沒有裝飾'); state.decos = []; state.selDeco = null; renderDecos(); toast('已清除所有裝飾'); }
     renderWorkspace();
@@ -2925,36 +3024,64 @@
     const pickM = [...seasonal, ...mains, ...fills, ...leaves].slice(0, 3);
     const poem = `${pickM.map(q).join('、')}，一起包成這束花。願收下它的你，今天也被溫柔地偏愛著。`;
     const total = state.flowers.length;
-    const no = String(Math.floor(Math.random() * 900000) + 100000);
+    // 復古流水編號：用幸福計數當序號（拿不到時退回隨機六碼）
+    const no = String(BouquetCounter.total || Math.floor(Math.random() * 900000) + 100000).padStart(6, '0');
     const order = [...seasonal, ...mains, ...fills, ...leaves];
     const w = state.wrap, c = state.card;
     const recipe = `${OUTERS[w.outer].short}（${colorOf(OUTER_COLORS, w.outerColor).n}）＋${w.tissue === 'none' ? '無內襯' : TISSUES[w.tissue].short}＋${TIES[w.tie].short}`;
     const chip = k => `<span class="inline-flex items-center gap-1 rounded-full border border-[#E2E2DC] bg-[#FAF8F3] px-2 py-[3px] text-[11.5px]">${MAT[k].name}<span class="text-[#999]">×${counts[k]}</span>${MAT[k].seasonal ? '<span class="text-[9px] font-semibold tracking-[.08em] text-[#9A4A5A]">限定</span>' : ''}</span>`;
     orderMeta = { no, date };
 
+    // 季節與主題：依月份給季節；有節慶花材／場景時標上節慶，幸運花束標上主題
+    const mo = now.getMonth() + 1, season = mo <= 2 || mo === 12 ? ['冬', 'Winter'] : mo <= 5 ? ['春', 'Spring'] : mo <= 8 ? ['夏', 'Summer'] : ['秋', 'Autumn'];
+    const festUsed = Object.keys(FEST_INFO).find(f => state.scene === f || state.flowers.some(x => MAT[x.type].tab === f) || state.decos.some(d => (DECO_SETS[f]?.stickers || []).concat(DECO_SETS[f]?.cards || []).includes(d.kind)));
+    const theme = state.fortune?.name || (festUsed ? FEST_INFO[festUsed].title.replace(/^\S+\s/, '') : '');
+    const tagEl = k => `<span class="tag">${MAT[k].name}<em>×${counts[k]}</em>${MAT[k].seasonal ? '<span class="ltd">限定</span>' : ''}</span>`;
+    const colorFor = k => state.flowers.find(x => x.type === k).color;
+    const spec = k => `<div class="spec"><div class="th">${flowerSVG(k, colorFor(k), MAT[k].thumb, 'width:44px;height:44px')}</div>` +
+      `<div><div class="nm">${MAT[k].name}<i>${MAT[k].en || ''}</i>${MAT[k].seasonal ? '<span class="ltd">限定</span>' : ''}</div><div class="mn">${MAT[k].meaning}</div></div><div class="cnt">×${counts[k]}</div></div>`;
+    const tieCol = colorOf(TIE_COLORS, w.tieColor), tisCol = colorOf(TISSUE_COLORS, w.tissueColor);
+    const STAMP = `<svg viewBox="0 0 80 80" width="80" height="80" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><g transform="rotate(-14 40 40)"><defs><path id="stArc" d="M40 40 m -29 0 a 29 29 0 1 1 58 0 a 29 29 0 1 1 -58 0"/></defs>
+      <g fill="none" stroke="#A2545F" stroke-width="1"><circle cx="40" cy="40" r="37"/><circle cx="40" cy="40" r="22"/></g>
+      <text font-family="Georgia, serif" font-size="6.6" fill="#A2545F"><textPath href="#stArc" xlink:href="#stArc" textLength="178" lengthAdjust="spacing">HAPPY BOUQUET · FLOWERS THAT NEVER FADE ·</textPath></text>
+      <text x="40" y="38" text-anchor="middle" font-family="Georgia, serif" font-size="8" fill="#A2545F">${now.getFullYear()}</text>
+      <text x="40" y="49" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="7" fill="#A2545F">${season[1]}</text></g></svg>`;
+    // 印章做成圖片：環形文字在匯出時也穩定
+    const stampImg = `<img class="ostamp" alt="" src="data:image/svg+xml,${encodeURIComponent(STAMP)}">`;
     $('#receiptBody').innerHTML = `
-      <div class="order w-[310px] rounded-2xl overflow-hidden text-ink">
-        <div class="px-5 pt-4 pb-3 flex justify-between items-end">
-          <div><div class="text-[9.5px] tracking-[.22em] text-[#888]">DIGITAL ORDER</div><div class="text-[17px] font-semibold mt-0.5">花束訂製單</div></div>
-          <div class="mono text-right text-[10px] leading-[1.5] text-[#888]">#${no}<br>${date}（${week}）</div>
+      <div class="order w-[318px]"><div class="frame">
+        <div class="brand"><b>HAPPY BOUQUET</b><i>Flowers that never fade.</i></div>
+        <div class="rule2"></div>
+        <div class="meta">
+          <div class="t">花束訂製單<small>BOUQUET ORDER</small></div>
+          <div class="r"><b>Nº ${no}</b><br>${date}（${week}）<br>${season[0]}季 · ${season[1]}${theme ? `<br>${esc(theme)}` : ''}</div>
         </div>
-        <div class="px-5"><div id="pv" class="relative overflow-hidden rounded-xl border border-[#E2E2DC] mx-auto" style="width:270px;height:300px"></div></div>
-        <div class="sec !pb-3">
-          <h4>花材 ${total} 枝</h4>
-          <div class="flex flex-wrap gap-1.5">${order.map(chip).join('')}</div>
-          <div class="text-[11px] text-[#777] mt-2 leading-snug">包裝｜${recipe} · ${SCENES[state.scene].short}</div>
+        <div class="plate"><div id="pv" class="relative overflow-hidden mx-auto" style="width:270px;height:300px"></div>
+          <div class="fig">Fig. 1 — a bouquet wrapped by hand, ${date}</div>${stampImg}</div>
+        <div class="sec">
+          <h4><span>BOTANICAL RECIPE</span>花束配方</h4>
+          <div class="flex flex-wrap gap-1.5">${order.map(tagEl).join('')}</div>
+          <div class="mt-2.5">
+            <div class="row"><span class="k">花材總數</span><span class="lead"></span><span class="v">共 ${total} 枝</span></div>
+            <div class="row"><span class="k">外層主紙</span><span class="lead"></span><span class="v">${OUTERS[w.outer].short}・${colorOf(OUTER_COLORS, w.outerColor).n}</span></div>
+            <div class="row"><span class="k">內層襯紙</span><span class="lead"></span><span class="v">${w.tissue === 'none' ? '無內襯' : `${TISSUES[w.tissue].short}・${tisCol?.n || ''}`}</span></div>
+            <div class="row"><span class="k">緞帶綁法</span><span class="lead"></span><span class="v">${TIES[w.tie].short}・${tieCol?.n || ''}</span></div>
+            <div class="row"><span class="k">空間背景</span><span class="lead"></span><span class="v">${SCENES[state.scene].short}</span></div>
+          </div>
+          <details class="atlas"><summary></summary><div class="mt-1.5">${order.map(spec).join('')}</div></details>
         </div>
-        ${c.style !== 'none' && c.msg ? `<div class="sec !py-3">
-          <div class="text-[13.5px] leading-relaxed">「${esc(c.msg)}」</div>
-          <div class="flex justify-between text-[10.5px] tracking-[.05em] text-[#888] mt-1"><span>${c.to ? `TO　${esc(c.to)}` : ''}</span><span>FROM　${esc(c.sign)}</span></div></div>` : ''}
-        <div class="sec !py-3">
-          <p class="text-[12px] leading-[1.7] text-[#555]">${poem}</p>
-          ${state.fortune ? `<div class="fortune-box rounded-lg px-3 py-2 mt-2 text-[11.5px] leading-relaxed text-[#555]"><b class="font-medium text-ink">今日花籤｜${state.fortune.name}</b><br>${state.fortune.fortune}</div>` : ''}
-          <details class="order-detail mt-2 text-[11.5px] text-[#666]"><summary class="cursor-pointer text-[#888] select-none">查看每種花的花語</summary>
-            <div class="mt-1.5 grid gap-0.5">${order.map(k => `<div class="flex justify-between gap-2"><span>${MAT[k].name}</span><span class="text-right text-[#999]">${MAT[k].meaning}</span></div>`).join('')}</div>
-          </details>
+        <div class="dash"></div>
+        <div class="sec">
+          <h4><span>BOTANICAL MESSAGE</span>花語與祝福</h4>
+          ${c.style !== 'none' && c.msg ? `<div class="msg">${esc(c.msg)}</div>
+          <div class="tofrom"><span>${c.to ? `<b>TO</b>${esc(c.to)}` : ''}</span><span><b>FROM</b>${esc(c.sign || '…')}</span></div><div class="dash !mx-0 my-2.5"></div>` : ''}
+          <p class="poem">${poem}</p>
+          <div class="mt-2">${order.map(k => `<div class="row"><span class="k">${MAT[k].name}</span><span class="lead"></span><span class="v">${MAT[k].meaning}</span></div>`).join('')}</div>
+          ${state.fortune ? `<div class="fort"><b class="font-medium" style="color:var(--ink)">今日花籤｜${state.fortune.name}</b><br>${state.fortune.fortune}</div>` : ''}
         </div>
-      </div>
+        <div class="rule2"></div>
+        <div class="foot"><b>HAPPY BOUQUET</b><div>一束花｜一間不會凋謝的數位花店 · happybouquet.work</div></div>
+      </div></div>
 
       <div class="bq-receipt mt-4 text-[12px] text-[#8A7468]">🌸 這是${BouquetCounter.global ? '全站' : '你'}綻放的第 <b class="bq-num text-[#B4566E] font-semibold">${BouquetCounter.total.toLocaleString('en-US')}</b> 束幸福</div>
       <div class="mt-3 grid grid-cols-3 gap-2 w-[310px]">
@@ -3366,18 +3493,49 @@
     const canvas = pre?.canvas || await bouquetCanvas();
     await saveImage(canvas, `my-bouquet-${stamp()}.png`, '花束圖片', pre?.blob);
   }
+  // html2canvas 會把「帶框小標籤」裡的中英混排文字畫歪：匯出前改用 SVG 文字，位置取自瀏覽器實際排版
+  function textAsSVG(el) {
+    const r0 = el.getBoundingClientRect(), W = r0.width, H = r0.height, q = v => String(v).replace(/"/g, "'");
+    let g = '';
+    [el, ...el.querySelectorAll('*')].forEach(e => {
+      const cs = getComputedStyle(e), bw = parseFloat(cs.borderTopWidth); if (!bw) return;
+      const r = e.getBoundingClientRect();
+      g += `<rect x="${(r.left - r0.left + bw / 2).toFixed(2)}" y="${(r.top - r0.top + bw / 2).toFixed(2)}" width="${(r.width - bw).toFixed(2)}" height="${(r.height - bw).toFixed(2)}" rx="${parseFloat(cs.borderTopLeftRadius) || 0}" fill="none" stroke="${cs.borderTopColor}" stroke-width="${bw}"/>`;
+    });
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), rg = document.createRange();
+    for (let n; (n = tw.nextNode());) {
+      if (!n.textContent.trim()) continue;
+      rg.selectNodeContents(n); const rs = rg.getClientRects(); if (rs.length !== 1) return null; // 換行的文字不轉，維持原樣
+      const r = rs[0], cs = getComputedStyle(n.parentElement);
+      g += `<text x="${(r.left - r0.left).toFixed(2)}" y="${(r.top - r0.top + r.height / 2).toFixed(2)}" dominant-baseline="central" font-family="${q(cs.fontFamily)}" font-size="${cs.fontSize}" font-weight="${cs.fontWeight}" font-style="${cs.fontStyle}" letter-spacing="${cs.letterSpacing === 'normal' ? 0 : cs.letterSpacing}" fill="${cs.color}">${esc(n.textContent)}</text>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${W.toFixed(2)}" height="${H.toFixed(2)}" viewBox="0 0 ${W.toFixed(2)} ${H.toFixed(2)}" style="position:absolute;left:0;top:0;overflow:visible">${g}</svg>`;
+  }
   // 🧾 下載訂單：整張訂製單（照片換成高畫質花束圖、花語明細展開）
   async function downloadOrder() {
     const pre = prerender && await prerender;
     const photo = (pre?.canvas || await bouquetCanvas()).toDataURL('image/png');
+    // 先在畫面上展開植物圖鑑（量得到排版位置），截完再恢復
+    const atlas = $('#receiptBody .order .atlas'), wasOpen = atlas?.open;
+    if (atlas) atlas.open = true;
+    const FIX = '.order .tag, .order .spec .nm, .order .spec .cnt';
+    const svgs = [...$('#receiptBody').querySelectorAll(FIX)].map(textAsSVG);
     const canvas = await html2canvas($('#receiptBody .order'), {
-      scale: 3, backgroundColor: '#FFFFFF', logging: false,
+      scale: 3, backgroundColor: '#FBF6EC', logging: false,
       onclone: doc => {
         const pv = doc.getElementById('pv');
         pv.innerHTML = `<img src="${photo}" style="width:100%;height:100%;object-fit:contain">`;
-        doc.querySelectorAll('.order-detail').forEach(d => { d.open = true; d.querySelector('summary').remove(); });
+        // 下載的完整訂製單：植物圖鑑一律展開
+        doc.querySelectorAll('.atlas').forEach(d => { d.open = true; d.querySelector('summary').remove(); });
+        doc.getElementById('receiptBody').querySelectorAll(FIX).forEach((el, i) => {
+          if (!svgs[i]) return;
+          el.style.position = 'relative'; el.style.borderColor = 'transparent';
+          el.innerHTML = `<span style="visibility:hidden">${el.innerHTML}</span>${svgs[i]}`;
+        });
+        doc.querySelectorAll('.order svg').forEach(svg => svg.insertAdjacentHTML('afterbegin', $('#globalDefs defs').outerHTML));
       },
     });
+    if (atlas) atlas.open = wasOpen;
     await saveImage(canvas, `bouquet-order-${orderMeta.no}.png`, '訂單');
   }
   $('#pngClose').onclick = () => $('#pngModal').classList.add('hide');
