@@ -1654,12 +1654,17 @@
   const isDark = h => { const [r, g, b] = rgb(h); return r * .3 + g * .59 + b * .11 < 100; };
   const paperOf = c => {
     const col = [...OUTER_COLORS].find(x => x.c === c);
-    if (col?.grad) return { base: `url(#${col.grad})`, dark: `url(#${col.grad}Dark)`, light: `url(#${col.grad}Light)`, ink: INK, fold: INK, gold: '#C9A55A' };
-    if (col?.foil) return { base: c, dark: '#EFE9DC', light: '#FFFFFF', ink: INK, fold: '#C9A55A', gold: '#C9A55A' };
-    const dark = isDark(c);
-    return { base: c, dark: mix(c, '#2B2420', .1), light: mix(c, '#FFFFFF', dark ? .14 : .3), ink: dark ? '#1A1A1A' : INK, fold: dark ? '#FFFFFF' : INK, gold: '#C9B07A' };
+    // ink＝紙張外框：比紙色深一階的同色系細線（不再用深棕墨線）；fold＝摺痕線
+    if (col?.grad) return { base: `url(#${col.grad})`, dark: `url(#${col.grad}Dark)`, light: `url(#${col.grad}Light)`, ink: '#7A5E50', fold: '#7A5E50', gold: '#C9A55A' };
+    if (col?.foil) return { base: c, dark: '#EFE9DC', light: '#FFFFFF', ink: '#B9A06A', fold: '#C9A55A', gold: '#C9A55A' };
+    const dark = isDark(c), ink = dark ? mix(c, '#000000', .45) : mix(c, '#3A2A22', .42);
+    return { base: c, dark: mix(c, '#2B2420', .1), light: mix(c, '#FFFFFF', dark ? .14 : .3), ink, fold: dark ? '#FFFFFF' : ink, gold: '#C9B07A' };
   };
-  const SP = p => `stroke="${p.ink}" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"`;
+  const SP = p => `stroke="${p.ink}" stroke-width=".9" stroke-opacity=".85" stroke-linejoin="round" stroke-linecap="round"`;
+  // 包裝與緞帶的柔和化：剩下的深棕墨線（舊工具 S / line 與直接寫死的 INK）改成該素材同色系的深色
+  const softenWrap = (svg, ec) => svg
+    .replace(/stroke="#4A403A" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/g, `stroke="${ec}" stroke-width=".85" stroke-opacity=".85" stroke-linejoin="round" stroke-linecap="round"`)
+    .replace(/stroke="#4A403A"/g, `stroke="${ec}"`);
   const pline = (p, d, o = .3) => `<path d="${d}" fill="none" stroke="${p.fold}" stroke-width="1" stroke-linecap="round" opacity="${o}"/>`;
   const hl = (d, w = 1, o = .7) => `<path d="${d}" fill="none" stroke="#fff" stroke-opacity="${o}" stroke-width="${Math.min(w, 1.5)}" stroke-linecap="round"/>`;
   const svgWrap = (inner, vb = '0 0 360 480', style = '') => `<svg viewBox="${vb}"${style ? ` style="${style}"` : ''}>${inner}</svg>`;
@@ -1765,14 +1770,15 @@
   // 後包裝紙：疊一層花束內側的環境遮蔽（越靠收腰越暗），做出紙張包住花材的深度
   function backWrapSVG(w, vb) {
     const ao = (BACK_OUTLINE[w.outer] || []).map(d => `<path d="${d}" fill="url(#backAO)"/>`).join('');
-    return svgWrap(OUTER_ART[w.outer].back(paperOf(colorOf(OUTER_COLORS, w.outerColor).c)) + ao, vb);
+    const p = paperOf(colorOf(OUTER_COLORS, w.outerColor).c);
+    return svgWrap(softenWrap(OUTER_ART[w.outer].back(p), p.ink) + ao, vb);
   }
   // 前包裝紙左右兩片（side: 'l' | 'r'）；不給 side 時合成一張（給工作台縮圖用）
   const foldArt = (f, side) => f[side].art + (f[side].paths || []).map(d =>
     `<path d="${d}" fill="url(#paperSheen)"/><path d="${d}" fill="url(#paperSide)"/>`).join('');
   function frontWrapSVG(w, vb, side) {
-    const f = OUTER_ART[w.outer].front(paperOf(colorOf(OUTER_COLORS, w.outerColor).c));
-    return svgWrap(side ? foldArt(f, side) : foldArt(f, 'l') + foldArt(f, 'r'), vb);
+    const p = paperOf(colorOf(OUTER_COLORS, w.outerColor).c), f = OUTER_ART[w.outer].front(p);
+    return svgWrap(softenWrap(side ? foldArt(f, side) : foldArt(f, 'l') + foldArt(f, 'r'), p.ink), vb);
   }
 
   // 內層襯紙：依外層版型決定探出的範圍，邊緣依材質產生波浪／撕邊／荷葉邊
@@ -1816,8 +1822,9 @@
     // 被裁切的那一段邊緣補上深棕細線：沿裁切輪廓描線，但只畫在內襯形狀範圍內，與內襯原本的邊線接成一條
     const seam = `<defs><clipPath id="${id}-sil" clipPathUnits="userSpaceOnUse"><path d="${sil}"/></clipPath></defs>` +
       `<g clip-path="url(#${id}-sil)">` + BACK_OUTLINE[w.outer].map(d => `<path d="${d}" transform="${scaleAt(TISSUE_INSET)}" fill="none" stroke="${INK}" stroke-width="1.3" stroke-opacity=".75" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join('') + '</g>';
-    return svgWrap(defs + `<g clip-path="url(#${id}-cut)"><g clip-path="url(#${id}-outer)"><g filter="url(#${id}-shadow)">` +
-      `<g clip-path="url(#${id})">${art}</g>${seam}</g></g></g>`, vb);
+    const ec = mix(colorOf(TISSUE_COLORS, w.tissueColor).c, '#3A2A22', .38);
+    return svgWrap(defs + softenWrap(`<g clip-path="url(#${id}-cut)"><g clip-path="url(#${id}-outer)"><g filter="url(#${id}-shadow)">` +
+      `<g clip-path="url(#${id})">${art}</g>${seam}</g></g></g>`, ec), vb);
   }
   function tissueArt(w) {
     const c = colorOf(TISSUE_COLORS, w.tissueColor).c, g = TISSUE_GEOM[w.outer];
@@ -1852,7 +1859,8 @@
     const out = tieArt(w), wst = WAIST[w.outer] || WAIST.korean;
     // 緞帶壓在紙上的柔和接觸陰影（不用 drop-shadow 濾鏡，改用漸層橢圓）
     const shadow = w.tie === 'jute' ? '' : `<ellipse cx="${wst.cx + 1}" cy="${wst.y + 9}" rx="${w.tie === 'seal' ? 30 : 58}" ry="16" fill="url(#contactShadow)"/>`;
-    return svgWrap(shadow + out, vb);
+    const ec = mix(colorOf(TIE_COLORS, w.tieColor).c, '#2B2420', .48);
+    return svgWrap(shadow + softenWrap(out, ec), vb);
   }
   function tieArt(w) {
     const tc = colorOf(TIE_COLORS, w.tieColor), base = tc.c;
