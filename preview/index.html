@@ -61,6 +61,11 @@
   /* 🦇 萬聖節裝飾貼紙：在所有圖層最上面，可自由拖曳、旋轉、縮放 */
   .layer-deco { z-index: 8; pointer-events: none; }
   .stage.is3d .layer-deco { transform: translateZ(22px); }
+  /* 裝飾三種空間關係：場景特效在花束後方、插飾插在花叢裡（木籤被前包裝紙蓋住）、吊飾掛在緞帶結下方 */
+  .layer-deco-back { z-index: 0; pointer-events: none; } .stage.is3d .layer-deco-back { transform: translateZ(-16px); }
+  .layer-deco-in { z-index: 3; pointer-events: none; } .stage.is3d .layer-deco-in { transform: translateZ(5px); }
+  .layer-deco-hang { z-index: 7; pointer-events: none; } .stage.is3d .layer-deco-hang { transform: translateZ(16px); }
+  .deco-stick { position: absolute; left: 50%; top: calc(100% - 5px); margin-left: -3px; width: 6px; overflow: visible; pointer-events: none; }
   .deco { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; transform-origin: center; }
   .deco > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .deco-ui { position: absolute; inset: 0; pointer-events: none; }
@@ -327,13 +332,16 @@
   <main id="canvasWrap" class="canvas-wrap h-[57%] shrink-0 relative overflow-hidden">
     <div id="scene" class="scene"></div>
     <div id="stage" class="stage">
+      <div class="layer layer-deco-back" id="layerDecoBack"></div>
       <div class="layer layer-back" id="layerBack"></div>
       <div class="layer layer-tissue" id="layerTissue"></div>
       <div class="layer layer-flowers" id="layerFlowers"></div>
+      <div class="layer layer-deco-in" id="layerDecoIn"></div>
       <div class="layer layer-front fold-l" id="foldL"></div>
       <div class="layer layer-front fold-r" id="foldR"></div>
       <div class="layer layer-ribbon" id="layerRibbon"></div>
       <div class="layer layer-card" id="layerCard"></div>
+      <div class="layer layer-deco-hang" id="layerDecoHang"></div>
       <div class="layer layer-deco" id="layerDeco"></div>
       <div class="layer sel-layer">
         <div id="selBox" class="sel-box">
@@ -1513,8 +1521,11 @@
       const by = { main: [], filler: [], line: [], foliage: [], drape: [] };
       flowers.forEach(f => by[roleOf(f.type)].push(f));
       const free = list => shuffle(list.filter(f => !f.manual));
-      const nm = by.main.length, spread = clamp(L.s0 + L.sk * nm, L.s0, L.smax);
-      const put = (f, rot, depth) => { if (!f.manual) { f.rot = clamp(rot, -38, 38); f.depth = depth; } };
+      // 密度分級（依總枝數）：1–3 疏朗留白、4–7 自然平衡、8–12 豐富有層次、13+ 飽滿
+      // 枝數少時整束往下收，花頭貼近包裝口、不露出一大段花莖；包裝紙也跟著縮小（見 densityBand / backSq）
+      const band = densityBand(flowers.length), sink = [40, 22, 9, 6][band];
+      const nm = by.main.length, spread = clamp(L.s0 + L.sk * (nm + (flowers.length - nm) * .25), L.s0, L.smax);
+      const put = (f, rot, depth) => { if (!f.manual) { f.rot = clamp(rot, -38, 38); f.depth = depth + sink; } };
 
       // ---- 主花 ----
       const mains = free(by.main);
@@ -1529,12 +1540,11 @@
       const shift = ord.length ? (ang[ord[0]] + ang[ord[ord.length - 1]]) / 2 - (L.clusters === 2 ? -side * spread * .12 : 0) : 0;
       mains.forEach((f, i) => {
         const a = clamp(ang[i] - shift, -spread, spread), t = Math.abs(a) / spread;
-        const lift = Math.min(8, nm * .9); // 花越多整束越飽滿，焦點略往下收，避免頂到畫面上緣
-        const depth = (L.vertical ? -8 + i * 13 + j(4) : i === 0 ? -14 + j(3) : -5 + L.dome * t * t + j(L.hv)) + lift;
+        const depth = L.vertical ? -8 + i * 13 + j(4) : i === 0 ? -14 + j(3) : -5 + L.dome * t * t + j(L.hv);
         put(f, a, depth);
         f.s0 ??= f.scale; f.scale = +(f.s0 * (f === focal ? 1.07 : 1 - .07 * t)).toFixed(3);
       });
-      const placedMains = by.main.map(f => ({ a: f.rot, d: f.depth || 0 }));
+      const placedMains = by.main.map(f => ({ a: f.rot, d: (f.depth || 0) - sink }));
 
       // ---- 配花：2~3 枝一組塞進最大空隙 ----
       const fl = free(by.filler);
@@ -1548,7 +1558,10 @@
           const A = pts[bi - 1], B = pts[bi], mid = A.a + (B.a - A.a) * (.35 + R() * .3), d0 = Math.min(A.d, B.d) - 6 - R() * 8;
           const n = Math.min(fl.length - i, best > 14 && R() < .4 ? 3 : 2);
           for (let k = 0; k < n; k++, i++) {
-            const a = best < 6 ? j(spread) : mid + (k ? (k % 2 ? 1 : -1) * (3 + R() * 3) : 0), d = best < 6 ? -16 - R() * 12 : d0 + (k ? j(6) + 3 : 0);
+            // 每組第二枝落在主花花頭下方：蓬鬆地蓋住花莖，讓花頭像從花叢裡長出來
+            const low = k === 1 && nm > 0;
+            const a = best < 6 ? j(spread) : mid + (k ? (k % 2 ? 1 : -1) * (3 + R() * 3) : 0);
+            const d = best < 6 ? -16 - R() * 12 : low ? Math.max(A.d, B.d) + 16 + R() * 10 : d0 + (k ? j(6) + 3 : 0);
             put(fl[i], a, d); pts.push({ a, d });
           }
         }
@@ -1566,7 +1579,9 @@
         put(f, sd * (spread * .85 + 4 + R() * 7 + ring * 4), -4 + R() * 14 + ring * 4);
       });
       // ---- 垂墜：從外圍低處往外下垂 ----
-      free(by.drape).forEach((f, k) => put(f, (k % 2 ? side : -side) * (spread + 8 + R() * 4), 24 + R() * 10));
+      // 第一枝垂墜花材移到最前方，從包裝口往外垂下、自然壓住一點包裝紙
+      flowers.forEach(f => { if (!f.manual) delete f.front; });
+      free(by.drape).forEach((f, k) => { put(f, (k % 2 ? side : -side) * (spread + 8 + R() * 4), 24 + R() * 10); if (k === 0 && !L.vertical) f.front = true; });
 
       // 花莖順著傾斜方向往外彎（花頭偏移），左右翻面跟著方向
       flowers.forEach(f => {
@@ -1576,7 +1591,8 @@
       });
       // 前後順序：角色圖層 → 主花「外側、較高的在後，中央焦點在前」；其他角色花頭越高越後面
       const key = f => roleOf(f.type) === 'main' ? -Math.abs(f.rot) + (f.depth || 0) * .4 + (f === focal ? 20 : 0) : f.depth || 0;
-      flowers.sort((a, b) => ROLE_RANK[roleOf(a.type)] - ROLE_RANK[roleOf(b.type)] || key(a) - key(b));
+      const rank = f => f.front ? 4 : ROLE_RANK[roleOf(f.type)];
+      flowers.sort((a, b) => rank(a) - rank(b) || key(a) - key(b));
       return flowers;
     };
     return { compose };
@@ -1721,7 +1737,13 @@
     'M180 356 C 242 336, 332 272, 346 186 C 350 164, 342 146, 328 138 C 322 120, 306 110, 290 114 C 280 96, 260 90, 242 98 C 228 82, 204 78, 186 92 C 180 96, 176 102, 174 108 Z'];
   // 後背紙高度：以收腰為基準往下壓低（韓式已重畫成低版，不再壓縮）
   const BACK_SQ = { korean: 1, craft: .86, cello: .86, geo: .84, cone: .9 };
-  const backSq = outer => { const k = BACK_SQ[outer] ?? 1; return k === 1 ? '' : `translate(180 352) scale(1 ${k}) translate(-180 -352)`; };
+  // 包裝紙依花束密度縮放：枝數少時後背紙較小，不會比花還搶眼
+  const densityBand = n => n <= 3 ? 0 : n <= 7 ? 1 : n <= 12 ? 2 : 3;
+  const BACK_DENS = [.84, .9, .95, 1];
+  const backSq = outer => {
+    const k = BACK_SQ[outer] ?? 1, d = BACK_DENS[densityBand(state.flowers.length)];
+    return k === 1 && d === 1 ? '' : `translate(180 352) scale(${d} ${(k * d).toFixed(3)}) translate(-180 -352)`;
+  };
   const OUTER_ART = {
     // 極簡幾何圓錐：圓弧頂後背＋左右兩片對稱三角，無摺角
     geo: {
@@ -1992,7 +2014,9 @@
     const p = FLOWER_CLIP[outer], first = p[0], last = p[p.length - 1];
     return `polygon(-500px -600px, 860px -600px, 860px ${last[1]}px, ${p.slice().reverse().map(([x, y]) => `${x}px ${y}px`).join(', ')}, -500px ${first[1]}px)`;
   }
+  let wrapBand = -1;
   function renderWraps() {
+    wrapBand = densityBand(state.flowers.length);
     layerFlowers.style.clipPath = flowerClip(state.wrap.outer);
     $('#layerBack').innerHTML = backWrapSVG(state.wrap);
     $('#layerTissue').innerHTML = tissueSVG(state.wrap);
@@ -2198,26 +2222,78 @@
     halloween: { title: '🎃 萬聖節', stickers: ['ghost', 'pumpkin', 'bat', 'web', 'star'], cards: ['cardTreat', 'cardMagic'] },
   };
   const getDeco = id => state.decos.find(d => d.id === id);
+  // 插飾：插在花叢裡，附一根木籤；吊飾：用細繩掛在緞帶結上；其他是場景特效，飄在花束後方的留白處
+  const DECO_INSERT = new Set(['xmasTree', 'xmasGift', 'pumpkin', 'prideFlag', 'slogan']), DECO_HANG = new Set(['xmasCandy', 'xmasBell', 'prideHeart', 'peace']);
+  const decoRole = k => DECOS[k].card || DECO_INSERT.has(k) ? 'insert' : DECO_HANG.has(k) ? 'hang' : 'scene';
+  const DECO_LAYER = { scene: 'layerDecoBack', insert: 'layerDecoIn', hang: 'layerDecoHang', top: 'layerDeco' };
+  const KNOT = [182, 346], STICK = 58;
+  const decoEl = id => stage.querySelector(`[data-deco="${id}"]`);
   const decoTransform = d => `translate(-50%, -50%) rotate(${d.rot.toFixed(1)}deg) scale(${d.scale.toFixed(3)})`;
   function decoHTML(d) {
     const def = DECOS[d.kind], sel = d.id === state.selDeco && !state.finished, k = (1 / d.scale).toFixed(3);
-    return `<div class="deco" data-deco="${d.id}" style="left:${d.x}px;top:${d.y}px;width:${def.w}px;height:${def.h}px;transform:${decoTransform(d)}">${def.svg()}` +
+    const stick = decoRole(d.kind) === 'insert' ? `<svg class="deco-stick" viewBox="0 0 6 ${STICK}" style="height:${STICK}px"><path d="M2 0 L4 0 L3.6 ${STICK} L2.4 ${STICK} Z" fill="#DCCDB4" stroke="#A8957A" stroke-width=".5"/></svg>` : '';
+    return `<div class="deco" data-deco="${d.id}" style="left:${d.x}px;top:${d.y}px;width:${def.w}px;height:${def.h}px;transform:${decoTransform(d)}">${stick}${def.svg()}` +
       (sel ? `<div class="deco-ui"><span class="deco-frame"></span>` +
         `<button class="deco-btn deco-del" data-deco-del title="刪除" style="transform:scale(${k})">×</button>` +
         `<button class="deco-btn deco-rot" data-deco-rot title="拖曳旋轉／縮放" style="transform:scale(${k})">⟳</button></div>` : '') + '</div>';
   }
-  function renderDecos() { $('#layerDeco').innerHTML = state.decos.map(decoHTML).join(''); }
+  function renderDecos() {
+    const html = { scene: '', insert: '', hang: '', top: '' };
+    state.decos.forEach(d => { html[d.id === state.selDeco && !state.finished ? 'top' : decoRole(d.kind)] += decoHTML(d); });
+    for (const k in DECO_LAYER) $('#' + DECO_LAYER[k]).innerHTML = (k === 'hang' ? '<svg class="deco-strings" viewBox="0 0 360 480" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"></svg>' : '') + html[k];
+    drawStrings();
+  }
+  // 吊飾的細繩：從緞帶結垂下、略帶弧度，接到吊飾頂端
+  function drawStrings() {
+    const svg = $('#layerDecoHang .deco-strings'); if (!svg) return;
+    svg.innerHTML = state.decos.filter(d => decoRole(d.kind) === 'hang').map(d => {
+      const h = DECOS[d.kind].h / 2 * d.scale - 3, r = d.rot * Math.PI / 180, ex = d.x + Math.sin(r) * h, ey = d.y - Math.cos(r) * h;
+      const mx = (KNOT[0] + ex) / 2, my = Math.max(KNOT[1], ey) + 16;
+      return `<path d="M${KNOT[0]} ${KNOT[1]} Q ${f1(mx)} ${f1(my)}, ${f1(ex)} ${f1(ey)}" fill="none" stroke="#7A6A5E" stroke-width="1" stroke-linecap="round" opacity=".85"/>`;
+    }).join('');
+  }
   function applyDeco(d) {
-    const el = $('#layerDeco').querySelector(`[data-deco="${d.id}"]`); if (!el) return;
+    const el = decoEl(d.id); if (!el) return;
     el.style.left = d.x + 'px'; el.style.top = d.y + 'px'; el.style.transform = decoTransform(d);
     el.querySelectorAll('.deco-btn').forEach(b => (b.style.transform = `scale(${(1 / d.scale).toFixed(3)})`));
+    if (decoRole(d.kind) === 'hang') drawStrings();
+  }
+  // 預設位置：依類型挑候選點；插飾挑「最少壓到主花花頭」的位置
+  const DECO_SPOTS = {
+    // 插飾與小插卡：這裡是「插入點」＝前包裝紙的上緣，實際位置會依裝飾高度往上推，只把底部約 10px 塞進紙裡
+    insert: [[118, 226, -9], [258, 246, 9], [146, 232, -5], [222, 250, 6], [92, 224, -13], [290, 238, 13]],
+    card: [[112, 226, -8], [256, 248, 8], [182, 234, -3]],
+    hang: [[146, 404, -6], [102, 378, -10], [214, 412, 7], [238, 390, 10]], // 右下方常有 Botanical Note，先掛左側
+    scene: [[38, 44], [324, 52], [26, 296], [336, 250], [52, 440], [310, 452]],
+  };
+  function decoSpot(kind) {
+    const def = DECOS[kind], role = decoRole(kind), list = DECO_SPOTS[def.card ? 'card' : role];
+    const used = state.decos.filter(d => decoRole(d.kind) === role).length;
+    let order = list.map((p, i) => list[(i + used) % list.length]);
+    if (role === 'insert') {
+      const sr = stage.getBoundingClientRect(), k = sr.width / 360 || 1;
+      const heads = [...layerFlowers.querySelectorAll('.flower')].filter(el => roleOf(get(el.dataset.id)?.type) === 'main').map(el => {
+        const r = el.querySelector('svg')?.getBoundingClientRect(); if (!r) return null;
+        return { x: (r.left - sr.left) / k + r.width / k / 2, y: (r.top - sr.top) / k + r.height / k * .14, r: r.width / k * .4 };
+      }).filter(Boolean);
+      const sc = def.card ? .8 : 1;
+      order = order.map(([x, y, r]) => [x, y - def.h * sc / 2 + 10, r]);
+      const hit = ([x, y]) => heads.reduce((n, h) => n + Math.max(0, h.r + def.w * sc / 2 - Math.hypot(h.x - x, h.y - y)), 0);
+      order = order.map((p, i) => [p, hit(p) + i * .5]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
+    }
+    // 已經有裝飾的位置往後排，避免疊在一起
+    const cs = CARD_STYLES[state.card.style], cx = state.card.x, cy = state.card.y;
+    const onCard = ([x, y]) => cs && !cs.stake && state.card.style !== 'none' && x > cx - 16 && x < cx + cs.w * CARD_SCALE + 16 && y > cy - 16 && y < cy + cs.h * CARD_SCALE + 16;
+    const near = p => onCard(p) || state.decos.some(d => Math.hypot(d.x - p[0], d.y - p[1]) < 46);
+    order = order.filter(p => !near(p)).concat(order.filter(near));
+    const [x, y, rot = (Math.random() - .5) * 24] = order[0];
+    return { x: x + (Math.random() - .5) * 8, y: y + (Math.random() - .5) * 8, rot: rot + (Math.random() - .5) * 4, scale: def.card ? .8 : role === 'scene' ? .85 : 1 };
   }
   function selectDeco(id) { if (state.selDeco === id) return; state.selDeco = id; renderDecos(); }
   function addDeco(kind) {
-    const def = DECOS[kind], d = { id: 'd' + uidN++, kind, x: 180 + (Math.random() - .5) * 60, y: (def.card ? 250 : 200) + (Math.random() - .5) * 60,
-      rot: def.card ? (Math.random() - .5) * 10 : (Math.random() - .5) * 24, scale: 1 };
+    const def = DECOS[kind], d = { id: 'd' + uidN++, kind, ...decoSpot(kind) };
     state.decos.push(d); if (state.sel) select(null); state.selDeco = d.id; renderDecos();
-    sparkleAt($('#layerDeco').querySelector(`[data-deco="${d.id}"]`)); SFX.tap(); SFX.rustle(.6);
+    sparkleAt(decoEl(d.id)); SFX.tap(); SFX.rustle(.6);
     toast(`已貼上「${def.name}」：拖曳移動，右下角把手旋轉縮放`);
   }
 
@@ -2330,6 +2406,7 @@
     return `left:${f.x - m.w / 2}px;top:${f.y - oy}px;width:${m.w}px;height:${m.h}px;z-index:${i + 1};transform-origin:50% ${oy.toFixed(2)}px;transform:translateZ(${z.toFixed(1)}px) rotate(${f.rot}deg) scale(${f.scale})`;
   }
   function renderFlowers() {
+    if (densityBand(state.flowers.length) !== wrapBand) renderWraps(); // 枝數跨過密度分級時，包裝紙跟著換尺寸
     zMap = depthMap();
     layerFlowers.innerHTML = state.flowers.map((f, i) =>
       `<div class="flower${f.id === state.sel ? ' is-sel' : ''}${depthClass(f)}" data-id="${f.id}" style="${flowerStyle(f, i)}">
