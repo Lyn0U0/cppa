@@ -577,6 +577,11 @@
       const wr = w * (1 + asym * .22), wl = w * (1 - asym * .22), bx = bend * len * .16, L = -len;
       if (tip === 'point') return `M0 0 C ${f1(wr)} ${f1(L * .32)}, ${f1(wr * .55 + bx)} ${f1(L * .82)}, ${f1(bx)} ${f1(L)} C ${f1(-wl * .55 + bx)} ${f1(L * .82)}, ${f1(-wl)} ${f1(L * .32)}, 0 0 Z`;
       if (tip === 'cup') return `M0 0 C ${f1(wr * 1.25)} ${f1(L * .1)}, ${f1(wr * 1.08 + bx)} ${f1(L * .78)}, ${f1(bx + wr * .12)} ${f1(L)} Q ${f1(bx)} ${f1(L * 1.02)}, ${f1(bx - wl * .12)} ${f1(L)} C ${f1(-wl * 1.08 + bx)} ${f1(L * .78)}, ${f1(-wl * 1.25)} ${f1(L * .1)}, 0 0 Z`;
+      if (tip === 'frill') { // 康乃馨式鋸齒花緣
+        let d = `M0 0 C ${f1(wr * 1.2)} ${f1(L * .2)}, ${f1(wr * 1.15)} ${f1(L * .72)}, ${f1(wr * .85)} ${f1(L * .9)}`;
+        for (let k = 1; k <= 8; k++) { const t = k / 8, x = wr * .85 + (-wl * .85 - wr * .85) * t + bx * Math.sin(Math.PI * t), y = L * (.9 + .1 * Math.sin(Math.PI * t)) + (k % 2 ? L * .07 : 0); d += ` L ${f1(x)} ${f1(y)}`; }
+        return d + ` C ${f1(-wl * 1.15)} ${f1(L * .72)}, ${f1(-wl * 1.2)} ${f1(L * .2)}, 0 0 Z`;
+      }
       if (tip === 'wavy') return `M0 0 C ${f1(wr * 1.3)} ${f1(L * .2)}, ${f1(wr * 1.28)} ${f1(L * .86)}, ${f1(wr * .55 + bx)} ${f1(L * .97)} Q ${f1(wr * .26 + bx)} ${f1(L * 1.06)}, ${f1(bx)} ${f1(L * .99)} Q ${f1(-wl * .26 + bx)} ${f1(L * 1.05)}, ${f1(-wl * .55 + bx)} ${f1(L * .96)} C ${f1(-wl * 1.28)} ${f1(L * .86)}, ${f1(-wl * 1.3)} ${f1(L * .2)}, 0 0 Z`;
       return `M0 0 C ${f1(wr * 1.15)} ${f1(L * .18)}, ${f1(wr * 1.08 + bx)} ${f1(L * .8)}, ${f1(bx + wr * .38)} ${f1(L * .97)} Q ${f1(bx)} ${f1(L * 1.04)}, ${f1(bx - wl * .38)} ${f1(L * .97)} C ${f1(-wl * 1.08 + bx)} ${f1(L * .8)}, ${f1(-wl * 1.15)} ${f1(L * .18)}, 0 0 Z`;
     };
@@ -604,7 +609,46 @@
     };
     // 花莖：柔和灰綠色，不用深色墨線
     const stem = (d, w = 1.25, col = '#7E8F6E') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
-    return { shade, edge, seeded, lin, rad, fade, petalPath, petal, leaf, stem };
+    // ---- 組合工具：讓每種花只要描述「幾圈花瓣、什麼花心、哪些葉子」 ----
+    const GL = ['#B3C2A2', '#8BA17C'], GD = ['#A7B996', '#7E9570'], GE = '#6F865F';
+    const pal = c => ({ p: c.p, l: c.l || mix(c.p, '#FFFFFF', .38), d: c.d || mix(c.p, '#3A2A22', .28) });
+    const jit = R => a => (R() * 2 - 1) * a;
+    // 一圈花瓣：n 片、每片的長寬角度帶 seed 微差
+    const ring = (x, y, R, { n, len, w, d0 = 0, rot = 0, jt = 6, fill, ec, ...o }) => {
+      const j = jit(R); let h = '';
+      for (let i = 0; i < n; i++) h += petal(x, y, rot + i * 360 / n + j(jt), d0, len * (1 + j(.08)), w * (1 + j(.1)), fill, ec, { asym: j(.8), bend: j(.5), ...o });
+      return h;
+    };
+    // 黃金角排列的小點（花心種子、花粉）
+    const seeds = (x, y, r, n, col, size = .8, o = .85) => {
+      let h = '';
+      for (let k = 0; k < n; k++) { const rr = r * Math.sqrt((k + .5) / n), a = k * 2.39996; h += `<circle cx="${f1(x + rr * Math.cos(a))}" cy="${f1(y + rr * Math.sin(a))}" r="${f1(size)}" fill="${col}" opacity="${o}"/>`; }
+      return h;
+    };
+    const disc = (x, y, r, inner, outer, ec) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${rad(inner, outer, .45, .4)}" ${edge(ec || outer, .6)}/>`;
+    // 葉子組：[y, 長, 寬, 角度, 深色?]
+    const leaves = (R, spec) => { const j = jit(R); return spec.map(([y, len, w, ang, dk]) => leaf(60, y, len * (1 + j(.08)), w, ang + j(6), lin(...(dk ? GD : GL)), GE, { bend: Math.sign(ang) * 2.5 })).join(''); };
+    const sepals = (x, y, R, angs, len, w) => { const j = jit(R); return angs.map(a => petal(x, y, a + j(6), 0, len, w, lin(...GD), GE, { tip: 'point' })).join(''); };
+    // 通用花苞（新版畫風）
+    const bud = (h, c0, inst) => {
+      const R = seeded((inst?.seed ?? 3) + 17), j = jit(R), c = pal(c0), { cx, base: b } = h, e = c.d;
+      const hug = [-34, 34].map(a => leaf(cx, b, 22 + j(2), 4.4, a + j(5), lin(...GD), GE)).join('');
+      if (h.bud === 'cup') return sepals(cx, b, R, [150, 210], 18, 4) +
+        petal(cx, b, j(4), 0, 46, 12, lin(c.l, c.p), e, { tip: 'cup', base: true, veins: 3 }) +
+        petal(cx, b, -8 + j(3), 0, 36, 8, lin(c.p, c.d), e, { tip: 'cup', base: true }) +
+        petal(cx, b, 9 + j(3), 0, 39, 9, lin(c.l, c.p), e, { tip: 'cup', base: true, hi: true }) + hug;
+      if (h.bud === 'ball') return `<ellipse cx="${cx}" cy="${b - 18}" rx="${f1(15.5 + j(1))}" ry="17" fill="${rad(c.l, c.p, .42, .35)}" ${edge(e, .65)}/>` +
+        `<path d="M${cx - 9} ${b - 26} Q ${cx} ${b - 33}, ${cx + 9} ${b - 26}" fill="none" stroke="${shade(e, .2)}" stroke-width=".6" stroke-opacity=".45"/>` +
+        hug + leaf(cx, b, 19, 4.6, j(6), lin(...GL), GE);
+      if (h.bud === 'green') return `<path d="M${cx - 5} ${b - 31} Q ${cx} ${b - 38}, ${cx + 5} ${b - 31} L ${cx} ${b - 24} Z" fill="${lin(c.l, c.p)}" ${edge(e, .5)}/>` +
+        `<ellipse cx="${cx}" cy="${b - 17}" rx="14" ry="15" fill="${rad(GL[0], GD[1], .42, .35)}" ${edge(GE, .65)}/>` +
+        ring(cx, b - 17, R, { n: 8, len: 13, w: 4, rot: 22, fill: lin(...GD), ec: GE, tip: 'point' });
+      let s = `<circle cx="${cx}" cy="${b - 20}" r="19" fill="${rad(mix(GL[0], c.p, .3), mix(GD[1], c.p, .35))}" ${edge(GE, .6)}/>`;
+      [[0, -9], [-9, 1], [9, 1], [0, 10], [-10, -10], [10, -10], [-4, -1], [5, -3]].forEach(([dx, dy]) =>
+        s += ring(cx + dx, b - 20 + dy, R, { n: 4, len: 4.4, w: 2.6, rot: 45 + j(30), jt: 8, fill: mix('#E8EDDF', c.p, R() * .45), ec: GE, sw: .45 }));
+      return s + hug;
+    };
+    return { shade, edge, seeded, lin, rad, fade, petalPath, petal, leaf, stem, pal, jit, ring, seeds, disc, leaves, sepals, bud, GL, GD, GE };
   })();
 
   /* ================= 主花：花莖葉片＋花頭分開定義，才能產生「盛開／半開／花苞」三種變體 ================= */
@@ -670,89 +714,182 @@
           ART.petal(60, 96, -7, 0, 47, 10, ART.lin(mix(c.l, '#8FA57E', .25), c.p), e, { tip: 'cup', base: true }) +
           ART.petal(60, 96, 7, 0, 47, 10, ART.lin(mix(c.l, '#8FA57E', .15), c.p), e, { tip: 'cup', base: true, hi: true });
       } },
-    sunflower: { cx: 60, cy: 55, base: 78, top: 18, bud: 'green',
-      body: () => pair(205, 42, 14, 58) + pair(150, 33, 11, 52, LEAF2),
-      head: c => {
-        let s = petals(60, 55, 18, 13, 'point', 25, 6.4, soft(c.p, c.d), 10, .6) +
-          Array.from({ length: 18 }, (_, i) => petal(60, 55, i * 20, 14, 'point', i % 2 ? 20 : 23, 5.8, soft(c.p, c.d), .6)).join('') +
-          C(60, 55, 16, '#6E5B4B') + `<circle cx="60" cy="55" r="11.5" fill="none" stroke="#4E3F33" stroke-width="1"/>`;
-        for (let k = 1; k < 46; k++) { const r = 2.15 * Math.sqrt(k), a = k * 2.39996; if (r < 14.5) s += dot(60 + r * Math.cos(a), 55 + r * Math.sin(a), .8, c.d); }
+    // ---------- 以下主花皆為新版柔和紙雕畫風（ART 模組） ----------
+    // 向日葵：綠色萼片 → 兩圈尖長花瓣（後深前淺）→ 深褐花盤＋黃金角種子
+    sunflower: { cx: 60, cy: 55, base: 78, top: 18, bud: 'green', soft: true,
+      body: inst => ART.leaves(ART.seeded((inst?.seed ?? 8) + 1), [[205, 42, 13, -56, 1], [200, 40, 12, 58], [150, 32, 9, -50], [146, 30, 9, 52, 1]]),
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 8), c = ART.pal(c0);
+        return ART.ring(60, 55, R, { n: 14, len: 22, w: 4, d0: 10, rot: 13, fill: ART.lin(...ART.GD), ec: ART.GE, tip: 'point' }) +
+          ART.ring(60, 55, R, { n: 18, len: 25, w: 5.6, d0: 12, rot: 10, fill: ART.lin(c.p, c.d), ec: c.d, tip: 'point', veins: 1 }) +
+          ART.ring(60, 55, R, { n: 18, len: 22, w: 5.2, d0: 12, fill: ART.lin(c.l, c.p), ec: c.d, tip: 'point', base: true, veins: 1, lift: true }) +
+          ART.disc(60, 55, 16, '#8C6E50', '#5C4838', '#4E3F33') + `<circle cx="60" cy="55" r="11.5" fill="none" stroke="#3E3229" stroke-width=".6" stroke-opacity=".5"/>` +
+          ART.seeds(60, 55, 14.5, 52, mix(c.d, '#3E3229', .4), .75) + ART.seeds(60, 55, 7, 10, '#C9A86A', .6, .6);
+      } },
+    // 非洲菊：兩圈細長圓頭花瓣＋一圈短舌瓣，花心是一圈花粉點圍著深色中心
+    gerbera: { cx: 60, cy: 55, base: 72, top: 21, bud: 'green', soft: true,
+      body: inst => ART.leaves(ART.seeded((inst?.seed ?? 6) + 1), [[282, 30, 9, -64, 1], [276, 28, 8, 62]]),
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 6), c = ART.pal(c0);
+        return ART.ring(60, 55, R, { n: 20, len: 27, w: 3.5, d0: 7, rot: 9, fill: ART.lin(c.p, c.d), ec: c.d, veins: 1 }) +
+          ART.ring(60, 55, R, { n: 20, len: 24, w: 3.6, d0: 8, fill: ART.lin(c.l, c.p), ec: c.d, base: true, veins: 1, lift: true }) +
+          ART.ring(60, 55, R, { n: 16, len: 10, w: 2, d0: 6, rot: 5, fill: c.d, ec: c.d, tip: 'point' }) +
+          ART.disc(60, 55, 8.5, mix(c0.c || '#E8C36A', '#FFFFFF', .2), c0.c || '#D9A94E') + ART.seeds(60, 55, 7.2, 22, '#FFF4D6', .7, .9) +
+          ART.disc(60, 55, 3.6, '#6B5C48', '#463A2E');
+      } },
+    // 陸蓮：層層包覆的薄瓣花杯（由外而內越來越小、深淺交錯），中心一點青綠
+    ranunculus: { cx: 60, cy: 56, base: 88, top: 24, bud: 'ball', soft: true,
+      body: inst => ART.leaves(ART.seeded((inst?.seed ?? 4) + 1), [[196, 32, 9, -50, 1], [192, 30, 9, 50], [150, 23, 7, -46], [146, 22, 7, 46, 1]]),
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 4), j = ART.jit(R), c = ART.pal(c0), e = c.d;
+        const bowl = (r, cy, fill) => { const sk = j(1.2);
+          return `<path d="M${f1(60 - r + sk)} ${f1(cy)} C ${f1(60 - r)} ${f1(cy + r * .95)}, ${f1(60 + r)} ${f1(cy + r * .95)}, ${f1(60 + r + sk)} ${f1(cy)} C ${f1(60 + r * .5)} ${f1(cy + r * .26)}, ${f1(60 - r * .5)} ${f1(cy + r * .3)}, ${f1(60 - r + sk)} ${f1(cy)} Z" fill="${fill}" ${ART.edge(e, .55)}/>` +
+            `<path d="M${f1(60 - r * .7)} ${f1(cy + r * .5)} Q 60 ${f1(cy + r * .78)}, ${f1(60 + r * .7)} ${f1(cy + r * .5)}" fill="none" stroke="${ART.shade(e, .2)}" stroke-width=".45" stroke-opacity=".3"/>`; };
+        let s = ART.sepals(60, 72, R, [130, 230], 16, 4.5) + `<ellipse cx="60" cy="50" rx="30" ry="26" fill="${ART.rad(c.p, c.d, .5, .3)}" ${ART.edge(e, .6)}/>` +
+          `<circle cx="60" cy="36" r="5.5" fill="${ART.rad('#C9D6B4', '#8FA57E')}" ${ART.edge(ART.GE, .5)}/>`;
+        [[29, 48], [25, 44], [21, 41], [17, 38.5], [13, 36.5], [9, 35]].forEach(([r, cy], k) => s += bowl(r, cy, k % 2 ? ART.lin(c.l, c.p) : ART.lin(mix(c.l, c.p, .5), mix(c.p, c.d, .45))));
         return s;
       } },
-    gerbera: { cx: 60, cy: 55, base: 72, top: 21, bud: 'green',
-      body: () => pair(282, 24, 7, 64),
-      head: c => petals(60, 55, 18, 7, 'round', 27, 3.6, soft(c.p, c.d), 10, .7) + petals(60, 55, 18, 8, 'round', 24, 3.8, soft(c.l || c.p, c.p), 0, .7) +
-        petals(60, 55, 18, 6, 'point', 10, 2.2, c.d, 5) +
-        C(60, 55, 8.5, c.c) + Array.from({ length: 14 }, (_, i) => { const a = i * 2 * Math.PI / 14; return dot(60 + 6.2 * Math.sin(a), 55 - 6.2 * Math.cos(a), .8, '#FFF4D6'); }).join('') +
-        C(60, 55, 3.6, '#4F4436') },
-    ranunculus: { cx: 60, cy: 56, base: 88, top: 24, bud: 'ball',
-      body: () => pair(196, 32, 9, 50) + pair(150, 23, 7, 46, LEAF2),
-      head: c => {
-        const bowl = (r, cy, fill) => `<path d="M${f1(60 - r)} ${f1(cy)} C ${f1(60 - r)} ${f1(cy + r * .95)}, ${f1(60 + r)} ${f1(cy + r * .95)}, ${f1(60 + r)} ${f1(cy)} C ${f1(60 + r * .5)} ${f1(cy + r * .28)}, ${f1(60 - r * .5)} ${f1(cy + r * .28)}, ${f1(60 - r)} ${f1(cy)} Z" fill="${fill}" ${S}/>`;
-        let s = sepals(60, 56, 16, 14) + `<ellipse cx="60" cy="50" rx="30" ry="26" fill="${c.d}" ${S}/>` + C(60, 36, 6, LEAF) + dot(60, 36, 1.6, LEAF3);
-        [[29, 48], [25, 44], [21, 41], [17, 38.5], [13, 36.5], [9, 35]].forEach(([r, cy], k) => s += bowl(r, cy, k % 2 ? soft(c.l, c.p) : soft(c.p, c.d)));
-        return s;
-      } },
-    hydrangea: { cx: 60, cy: 58, base: 96, top: 18, bud: 'cluster',
-      body: () => pair(140, 46, 15, 62),
-      head: c => {
-        let s = scallop(60, 58, 38, 16, c.d);
+    // 繡球：淡色花球底＋三十多朵四瓣小花，每朵顏色在主色與淺色間隨 seed 變化
+    hydrangea: { cx: 60, cy: 58, base: 96, top: 18, bud: 'cluster', soft: true,
+      body: inst => ART.leaves(ART.seeded((inst?.seed ?? 9) + 1), [[140, 44, 15, -62, 1], [136, 42, 14, 62]]),
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 9), j = ART.jit(R), c = ART.pal(c0);
+        let s = `<circle cx="60" cy="58" r="34" fill="${ART.rad(c.p, c.d, .45, .35)}" ${ART.edge(c.d, .6)}/>`;
+        const pts = [];
         for (let row = -3; row <= 3; row++) for (let col = -3; col <= 3; col++) {
-          const x = 60 + col * 13.5 + (row % 2 ? 6.75 : 0), y = 58 + row * 11.7;
-          if (Math.hypot(x - 60, y - 58) > 30) continue;
-          const rot = ((row * 7 + col * 13 + 40) % 4) * 11, fill = (row + col + 8) % 3 ? c.p : c.l;
-          s += scallop(x, y, 4, 4, fill, 45 + rot, .5) + dot(x, y, 1.2, INK); // 四瓣小花：單一路徑，避免線條過密
+          const x = 60 + col * 12 + (row % 2 ? 6 : 0) + j(1.5), y = 58 + row * 10.4 + j(1.5);
+          if (Math.hypot(x - 60, y - 58) <= 30) pts.push([x, y]);
         }
+        pts.sort((a, b) => a[1] - b[1]).forEach(([x, y]) => {
+          const t = R(), fill = ART.lin(mix(c.l, '#FFFFFF', t * .3), mix(c.p, c.d, t * .4));
+          s += ART.ring(x, y, R, { n: 4, len: 9, w: 5, rot: 45 + j(25), jt: 10, fill, ec: c.d, sw: .5, tip: 'wavy' }) + `<circle cx="${f1(x)}" cy="${f1(y)}" r=".9" fill="${ART.shade(c.d, .1)}" opacity=".7"/>`;
+        });
         return s;
       } },
-    peony: { cx: 60, cy: 58, base: 98, top: 25, bud: 'ball',
-      body: () => pair(205, 36, 10, 54) + pair(155, 27, 8, 48, LEAF2),
-      head: c => sepals(60, 58, 24, 16) + scallop(60, 59, 31, 12, c.d) + petals(60, 58, 7, 5, 'round', 22, 11, soft(c.l, c.p), 25, .5) +
-        scallop(60, 57, 14, 9, c.l, 10) + [0, 60, 120, 180, 240, 300].map(a => C(60 + 4.6 * Math.sin(a * Math.PI / 180), 57 - 4.6 * Math.cos(a * Math.PI / 180), 2.6, c.p)).join('') + C(60, 57, 2.4, '#E9D28A') },
-    // ---------- 擴充主花（皆有盛開／半開／花苞） ----------
-    carnation: { cx: 60, cy: 54, base: 92, top: 22, bud: 'cup',
-      body: () => lens(60, 222, 42, 4, -34, LEAF2) + lens(60, 216, 40, 4, 32, LEAF2) + lens(60, 168, 30, 3.5, -28, LEAF),
-      head: c => petal(60, 96, 0, 0, 'cup', 24, 7, LEAF, .6) + scallop(60, 56, 31, 26, c.d, 0, .4) + scallop(60, 54, 25, 22, soft(c.l, c.p), 6, .4) +
-        scallop(60, 52, 18, 18, c.p, 3, .42) + scallop(60, 50, 10.5, 13, c.l, 0, .45) + line('M44 58 Q 52 64 60 62 Q 68 64 76 58', .3) },
-    lisianthus: { cx: 60, cy: 56, base: 88, top: 25, bud: 'cup',
-      body: () => lens(60, 210, 34, 9, -46, LEAF2) + lens(60, 206, 34, 9, 46, LEAF2) + lens(60, 150, 24, 7, 40, LEAF),
-      head: c => sepals(60, 58, 22, 14) + petals(60, 57, 5, 1, 'rose', 31, 14, soft(c.l, c.p), 0, .5) +
-        petals(60, 56, 5, 0, 'round', 20, 10, soft('#FFFFFF', c.l), 36, .4) + C(60, 55, 5.5, '#E9DDA8') + [0, 72, 144, 216, 288].map(a => dot(60 + 3 * Math.sin(a * Math.PI / 180), 55 - 3 * Math.cos(a * Math.PI / 180), .9, '#A08A3A')).join('') },
-    dahlia: { cx: 60, cy: 55, base: 86, top: 18, bud: 'ball',
-      body: () => pair(200, 38, 12, 54) + pair(150, 28, 9, 48, LEAF2),
-      head: c => sepals(60, 55, 24, 15) + petals(60, 55, 18, 6, 'point', 31, 5.6, c.d, 0, .6) + petals(60, 55, 16, 5, 'point', 24, 5.4, soft(c.l, c.p), 11, .6) +
-        petals(60, 55, 13, 3, 'point', 16, 4.6, c.p, 4, .5) + petals(60, 55, 9, 1, 'cup', 9, 3.6, c.l, 20) + C(60, 55, 3.4, c.d) },
-    anemone: { cx: 60, cy: 56, base: 90, top: 25, bud: 'ball',
-      body: () => lens(60, 106, 22, 3, -62, LEAF) + lens(60, 106, 22, 3, 62, LEAF) + lens(60, 106, 18, 2.5, -20, LEAF2) + lens(60, 106, 18, 2.5, 20, LEAF2),
-      head: c => petals(60, 56, 6, 2, 'round', 29, 14, soft('#FFFFFF', c.p), 0, .6) + C(60, 56, 10, '#3E3638') +
-        Array.from({ length: 18 }, (_, i) => { const a = i * 20 * Math.PI / 180; return line(`M${f1(60 + 9 * Math.sin(a))} ${f1(56 - 9 * Math.cos(a))} L${f1(60 + 13.5 * Math.sin(a))} ${f1(56 - 13.5 * Math.cos(a))}`, .7) + dot(60 + 14 * Math.sin(a), 56 - 14 * Math.cos(a), 1.2, '#3E3638'); }).join('') +
-        C(60, 56, 4.5, c.c || '#5C6E8A') },
-    calla: { cx: 60, cy: 55, base: 94, top: 22, bud: 'cup',
-      body: () => lens(60, 296, 120, 22, -14, LEAF) + lens(60, 290, 96, 18, 18, LEAF2),
-      head: c => `<path d="M60 94 C 52 82, 38 62, 36 40 C 35 28, 46 20, 60 23 C 76 27, 86 34, 88 43 C 80 45, 71 53, 67 70 C 65 80, 62 88, 60 94 Z" fill="${soft(c.l, c.p)}" ${S}/>` +
-        `<path d="M88 43 C 80 45, 71 53, 67 70 C 70 56, 76 48, 88 43 Z" fill="${c.d}" ${S}/>` + ell(58, 47, 3.2, 14, -8, '#E8BE4E') + line('M48 30 Q 44 46 52 72', .25) },
-    cosmos: { cx: 60, cy: 54, base: 82, top: 24, bud: 'green',
-      body: () => [[170, -1], [190, 1], [230, -1], [250, 1]].map(([y, sd]) => line(`M60 ${y} q ${sd * 14} -10 ${sd * 24} -6 M60 ${y} q ${sd * 10} -16 ${sd * 16} -22`, .9)).join(''),
-      head: c => petals(60, 54, 8, 4, 'round', 27, 9.5, soft(c.l, c.p), 0, .75) + C(60, 54, 7.5, '#E9B53E') +
-        Array.from({ length: 10 }, (_, i) => { const a = i * 2.4, r = 5 * Math.sqrt((i + .5) / 10); return dot(60 + r * Math.cos(a), 54 + r * Math.sin(a), .8, '#A87A1E'); }).join('') },
-    oriental: { cx: 60, cy: 56, base: 90, top: 18, bud: 'cup',
-      body: () => [190, 160, 130].map((y, i) => lens(60, y, 30, 5, i % 2 ? 40 : -40, LEAF)).join(''),
-      head: c => petals(60, 56, 3, 0, 'point', 38, 10, c.d, 30, .8) + petals(60, 56, 3, 0, 'point', 36, 10, soft(c.l, c.p), 90, .8) +
-        [30, 90, 150, 210, 270, 330].map(a => [12, 18, 23].map(r => dot(60 + r * Math.sin(a * Math.PI / 180) + 2, 56 - r * Math.cos(a * Math.PI / 180), .9, c.s || '#9A4A5A')).join('')).join('') +
-        [15, 75, 135, 195, 255, 315].map(a => { const r = a * Math.PI / 180, x = 60 + 22 * Math.sin(r), y = 56 - 22 * Math.cos(r); return line(`M60 56 L${f1(x)} ${f1(y)}`, .8) + ell(x, y, 1.6, 3.2, a + 90, '#9A5A3A'); }).join('') + C(60, 56, 3.4, LEAF2) },
-    protea: { cx: 60, cy: 58, base: 94, top: 24, bud: 'ball',
-      body: () => pair(200, 30, 9, 42, '#8E9E86') + pair(160, 24, 8, 38, '#9DAE95'),
-      head: c => petals(60, 60, 14, 4, 'point', 31, 6.5, c.d, 0, .6) + petals(60, 60, 12, 2, 'point', 23, 6, soft(c.l, c.p), 15, .5) +
-        C(60, 58, 13.5, '#F3E8DC') + Array.from({ length: 26 }, (_, i) => { const a = i * 2.4, r = 12 * Math.sqrt((i + .5) / 26); return dot(60 + r * Math.cos(a), 58 + r * Math.sin(a), .9, c.d); }).join('') },
-    camellia: { cx: 60, cy: 55, base: 86, top: 25, bud: 'ball',
-      body: () => lens(60, 104, 30, 11, -58, '#5F7A55') + lens(60, 104, 28, 10, 56, '#6E8963') + lens(60, 190, 30, 11, -40, '#6E8963'),
-      head: c => petals(60, 55, 7, 2, 'round', 29, 13, c.d, 0, .5) + petals(60, 55, 7, 1, 'round', 21, 10, soft(c.l, c.p), 26, .4) +
-        petals(60, 55, 5, 0, 'round', 12, 6.5, c.l, 10) + C(60, 55, 5.5, '#F2D272') + Array.from({ length: 9 }, (_, i) => { const a = i * 40 * Math.PI / 180; return dot(60 + 4 * Math.sin(a), 55 - 4 * Math.cos(a), .9, '#B98A2E'); }).join('') },
-    iris: { cx: 60, cy: 56, base: 90, top: 26, bud: 'cup',
-      body: () => lens(60, 296, 150, 9, -6, LEAF) + lens(60, 296, 120, 8, 10, LEAF2),
-      head: c => sepals(60, 82, 0, 12) + [125, 235, 180].map(a => petal(60, 62, a, 0, 'round', 28, 11, c.d, .7)).join('') +
-        [125, 235, 180].map(a => { const r = a * Math.PI / 180; return line(`M${f1(60 + 4 * Math.sin(r))} ${f1(62 - 4 * Math.cos(r))} L${f1(60 + 15 * Math.sin(r))} ${f1(62 - 15 * Math.cos(r))}`).replace('stroke="' + INK + '"', 'stroke="#E9B53E"').replace('stroke-width="1"', 'stroke-width="2.4"'); }).join('') +
-        [-32, 32, 0].map(a => petal(60, 62, a, 0, 'cup', 32, 9, soft(c.l, c.p), .7)).join('') },
+    // 芍藥：外圈大波浪瓣 → 中圈 → 內圈杯形小瓣簇擁，中心藏一點金黃花蕊
+    peony: { cx: 60, cy: 58, base: 98, top: 25, bud: 'ball', soft: true,
+      body: inst => ART.leaves(ART.seeded((inst?.seed ?? 2) + 1), [[205, 36, 10, -54, 1], [200, 34, 10, 54], [155, 27, 8, -48], [151, 26, 8, 48, 1]]),
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 2), c = ART.pal(c0), e = c.d, rot = R() * 50;
+        return ART.sepals(60, 80, R, [140, 180, 220], 16, 5) +
+          ART.ring(60, 58, R, { n: 7, len: 32, w: 15, d0: 2, rot, fill: ART.lin(c.p, c.d), ec: e, tip: 'wavy', base: true, veins: 3, lift: true }) +
+          ART.ring(60, 58, R, { n: 6, len: 25, w: 13, d0: 1, rot: rot + 25, fill: ART.lin(c.l, c.p), ec: e, tip: 'wavy', base: true, veins: 3, lift: true }) +
+          ART.ring(60, 57, R, { n: 8, len: 15, w: 7, rot: rot + 10, jt: 14, fill: ART.lin(mix(c.l, '#FFFFFF', .3), c.p), ec: e, tip: 'cup', base: true }) +
+          ART.ring(60, 56, R, { n: 5, len: 9, w: 5, rot: rot + 40, jt: 18, fill: ART.lin(c.l, mix(c.p, c.d, .3)), ec: e, tip: 'cup' }) +
+          ART.seeds(60, 56, 3.2, 7, '#E3C46E', 1, .95);
+      } },
+    // 康乃馨：青綠花萼筒＋三圈鋸齒花緣的皺褶瓣
+    carnation: { cx: 60, cy: 54, base: 92, top: 22, bud: 'cup', soft: true,
+      body: inst => ART.leaves(ART.seeded((inst?.seed ?? 12) + 1), [[222, 42, 4, -34], [216, 40, 4, 32, 1], [168, 30, 3.5, -28]]),
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 12), c = ART.pal(c0), e = c.d, rot = R() * 30;
+        return ART.petal(60, 96, 0, 0, 30, 7, ART.lin(...ART.GL), ART.GE, { tip: 'cup', veins: 3 }) +
+          ART.ring(60, 58, R, { n: 11, len: 28, w: 8, rot, jt: 8, fill: ART.lin(c.p, c.d), ec: e, tip: 'frill', base: true, veins: 2 }) +
+          ART.ring(60, 56, R, { n: 9, len: 22, w: 8, rot: rot + 18, jt: 10, fill: ART.lin(c.l, c.p), ec: e, tip: 'frill', base: true, veins: 2, lift: true }) +
+          ART.ring(60, 53, R, { n: 7, len: 14, w: 7, rot: rot + 8, jt: 14, fill: ART.lin(mix(c.l, '#FFFFFF', .25), c.p), ec: e, tip: 'frill', base: true }) +
+          ART.ring(60, 52, R, { n: 4, len: 7, w: 5, rot: rot + 30, jt: 20, fill: c.l, ec: e, tip: 'frill' });
+      } },
+    // 洋桔梗：五片寬大波浪瓣圍成淺杯，內圈白色漸層，花心淡黃綠＋細蕊
+    lisianthus: { cx: 60, cy: 56, base: 88, top: 25, bud: 'cup', soft: true,
+      body: inst => ART.leaves(ART.seeded((inst?.seed ?? 14) + 1), [[210, 34, 9, -46, 1], [206, 34, 9, 46], [150, 24, 7, 40, 1]]),
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 14), c = ART.pal(c0), e = c.d, rot = R() * 70;
+        return ART.sepals(60, 72, R, [135, 225], 14, 4) +
+          ART.ring(60, 57, R, { n: 5, len: 31, w: 16, d0: 1, rot, fill: ART.lin(c.p, c.d), ec: e, tip: 'wavy', base: true, veins: 4, lift: true }) +
+          ART.ring(60, 56, R, { n: 5, len: 21, w: 11, rot: rot + 36, fill: ART.lin(mix(c.l, '#FFFFFF', .2), c.l), ec: e, tip: 'wavy', base: true, baseO: .2, veins: 3 }) +
+          ART.disc(60, 55, 5.5, '#EFE6BE', '#C9C48A') + ART.ring(60, 55, R, { n: 5, len: 6, w: .9, rot: rot + 10, fill: '#A08A3A', ec: '#A08A3A', tip: 'point', sw: .3 });
+      } },
+    // 大理花：四圈由外到內逐漸變短的尖瓣，越內圈越亮，中心是捲起的杯形瓣
+    dahlia: { cx: 60, cy: 55, base: 86, top: 18, bud: 'ball', soft: true,
+      body: inst => ART.leaves(ART.seeded((inst?.seed ?? 15) + 1), [[200, 38, 12, -54, 1], [196, 36, 11, 54], [150, 28, 9, -48], [146, 27, 9, 48, 1]]),
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 15), c = ART.pal(c0), e = c.d, rot = R() * 20;
+        return ART.ring(60, 55, R, { n: 18, len: 31, w: 5.8, d0: 6, rot, jt: 3, fill: ART.lin(c.p, c.d), ec: e, tip: 'point', base: true, veins: 1 }) +
+          ART.ring(60, 55, R, { n: 16, len: 24, w: 5.6, d0: 5, rot: rot + 11, jt: 3, fill: ART.lin(c.l, c.p), ec: e, tip: 'point', base: true, veins: 1, lift: true }) +
+          ART.ring(60, 55, R, { n: 13, len: 16, w: 4.8, d0: 3, rot: rot + 4, jt: 4, fill: ART.lin(mix(c.l, '#FFFFFF', .2), c.p), ec: e, tip: 'point', base: true, lift: true }) +
+          ART.ring(60, 55, R, { n: 9, len: 9, w: 3.8, d0: 1, rot: rot + 20, jt: 6, fill: ART.lin(c.l, mix(c.p, c.d, .3)), ec: e, tip: 'cup' }) +
+          ART.disc(60, 55, 3, mix(c.p, c.d, .4), c.d);
+      } },
+    // 銀蓮花：六片圓潤寬瓣（細脈），深色花心外圍一圈花藥
+    anemone: { cx: 60, cy: 56, base: 90, top: 25, bud: 'ball', soft: true,
+      body: inst => ART.leaves(ART.seeded((inst?.seed ?? 16) + 1), [[106, 22, 3, -62, 1], [106, 22, 3, 62], [106, 18, 2.5, -20], [106, 18, 2.5, 20, 1]]),
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 16), c = ART.pal(c0), rot = R() * 60;
+        let s = ART.ring(60, 56, R, { n: 6, len: 29, w: 14.5, d0: 2, rot, fill: ART.lin(mix(c.p, '#FFFFFF', .55), c.p), ec: c.d, base: true, baseO: .22, veins: 5, lift: true }) +
+          ART.disc(60, 56, 10, '#4E4448', '#2E2729');
+        for (let i = 0; i < 20; i++) { const a = (i * 18 + R() * 8) * Math.PI / 180, r = 12.5 + R() * 2;
+          s += `<path d="M${f1(60 + 8.5 * Math.sin(a))} ${f1(56 - 8.5 * Math.cos(a))} L${f1(60 + r * Math.sin(a))} ${f1(56 - r * Math.cos(a))}" stroke="#3E3638" stroke-width=".5" stroke-opacity=".7"/><circle cx="${f1(60 + r * Math.sin(a))}" cy="${f1(56 - r * Math.cos(a))}" r="1.1" fill="#3E3638" opacity=".85"/>`; }
+        return s + ART.disc(60, 56, 4.5, mix(c0.c || '#5C6E8A', '#FFFFFF', .2), c0.c || '#5C6E8A');
+      } },
+    // 海芋：一片捲成漏斗的佛焰苞（外側受光、內側陰影）＋金黃肉穗
+    calla: { cx: 60, cy: 55, base: 94, top: 22, bud: 'cup', soft: true,
+      body: inst => { const R = ART.seeded((inst?.seed ?? 17) + 1), j = ART.jit(R);
+        return ART.leaf(60, 296, 118 + j(8), 13, -14 + j(4), ART.lin(...ART.GD), ART.GE, { bend: -6 }) + ART.leaf(60, 290, 94 + j(8), 11, 18 + j(4), ART.lin(...ART.GL), ART.GE, { bend: 6 }); },
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 17), j = ART.jit(R), c = ART.pal(c0), e = c.d, t = j(2.5);
+        return `<path d="M60 94 C 52 82, ${f1(38 + t)} 62, ${f1(36 + t)} 40 C 35 28, 46 20, 60 23 C 76 27, 86 34, ${f1(88 + t)} 43 C 80 45, 71 53, 67 70 C 65 80, 62 88, 60 94 Z" fill="${ART.lin(mix(c.l, '#FFFFFF', .3), c.p)}" ${ART.edge(e, .7)}/>` +
+          `<path d="M${f1(88 + t)} 43 C 80 45, 71 53, 67 70 C 70 56, 76 48, ${f1(88 + t)} 43 Z" fill="${ART.lin(c.p, c.d)}" ${ART.edge(e, .6)}/>` +
+          `<path d="M42 36 C 50 30, 66 30, 82 41 C 70 42, 60 50, 56 64 C 52 52, 46 42, 42 36 Z" fill="${ART.fade(ART.shade(e, .1), .35)}"/>` +
+          `<ellipse cx="58" cy="47" rx="3.2" ry="14" transform="rotate(-8 58 47)" fill="${ART.lin('#F2D57A', '#D9A93E')}" ${ART.edge('#B98A2E', .5)}/>` +
+          `<path d="M47 30 Q 43 46 51 72 M54 27 Q 52 50 57 80" fill="none" stroke="${ART.shade(e, .2)}" stroke-width=".5" stroke-opacity=".3"/>` +
+          `<path d="M41 44 Q 43 60 52 74" fill="none" stroke="#FFFFFF" stroke-width="1.1" stroke-opacity=".45" stroke-linecap="round"/>`;
+      } },
+    // 波斯菊：八片前端帶淺鋸齒的薄瓣（細脈），黃色小花心
+    cosmos: { cx: 60, cy: 54, base: 82, top: 24, bud: 'green', soft: true,
+      body: inst => { const R = ART.seeded((inst?.seed ?? 18) + 1), j = ART.jit(R);
+        return ART.stem([[170, -1], [190, 1], [230, -1], [250, 1]].map(([y, sd]) => `M60 ${y} q ${f1(sd * (14 + j(3)))} -10 ${f1(sd * (24 + j(3)))} -6 M60 ${y} q ${f1(sd * 10)} -16 ${f1(sd * (16 + j(3)))} -22`).join(' '), .9, '#8EA07E'); },
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 18), c = ART.pal(c0);
+        return ART.ring(60, 54, R, { n: 8, len: 27, w: 9.5, d0: 3, rot: R() * 45, fill: ART.lin(c.l, c.p), ec: c.d, tip: 'frill', base: true, baseO: .28, veins: 4, lift: true }) +
+          ART.disc(60, 54, 7.5, '#F2CF6A', '#D9A23A') + ART.seeds(60, 54, 5.5, 14, '#A87A1E', .7);
+      } },
+    // 百合：六片尖長瓣（後三片深、前三片淺，中脈＋斑點），六支花藥
+    oriental: { cx: 60, cy: 56, base: 90, top: 18, bud: 'cup', soft: true,
+      body: inst => ART.leaves(ART.seeded((inst?.seed ?? 19) + 1), [[190, 30, 5, -40, 1], [160, 30, 5, 40], [130, 28, 5, -40]]),
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 19), j = ART.jit(R), c = ART.pal(c0), e = c.d, rot = j(15), spot = c0.s || '#9A4A5A';
+        let s = ART.ring(60, 56, R, { n: 3, len: 38, w: 13, rot: rot + 60, jt: 8, fill: ART.lin(c.p, c.d), ec: e, tip: 'point', base: true, veins: 1 }) +
+          ART.ring(60, 56, R, { n: 3, len: 36, w: 13.5, rot, jt: 8, fill: ART.lin(mix(c.l, '#FFFFFF', .2), c.p), ec: e, tip: 'point', base: true, veins: 1, lift: true });
+        for (let i = 0; i < 6; i++) { const a = (rot + i * 60) * Math.PI / 180;
+          for (const r of [11, 15, 19, 23]) s += `<circle cx="${f1(60 + r * Math.sin(a) + j(2.5))}" cy="${f1(56 - r * Math.cos(a) + j(2))}" r="${f1(.6 + R() * .5)}" fill="${spot}" opacity=".75"/>`; }
+        for (let i = 0; i < 6; i++) { const a = (rot + 30 + i * 60 + j(8)) * Math.PI / 180, x = 60 + 22 * Math.sin(a), y = 56 - 22 * Math.cos(a);
+          s += `<path d="M60 56 Q ${f1(60 + 12 * Math.sin(a) + 2)} ${f1(56 - 12 * Math.cos(a))} ${f1(x)} ${f1(y)}" fill="none" stroke="#B4C49A" stroke-width=".8"/><ellipse cx="${f1(x)}" cy="${f1(y)}" rx="1.5" ry="3.2" transform="rotate(${f1(a * 180 / Math.PI + 90)} ${f1(x)} ${f1(y)})" fill="#A0603E" opacity=".9"/>`; }
+        return s + ART.disc(60, 56, 3.2, '#C9D6B4', '#8FA57E');
+      } },
+    // 帝王花：外圈尖硬苞片（深）→ 內圈（淺），奶白色絨毛花心
+    protea: { cx: 60, cy: 58, base: 94, top: 24, bud: 'ball', soft: true,
+      body: inst => ART.leaves(ART.seeded((inst?.seed ?? 20) + 1), [[200, 30, 9, -42, 1], [196, 30, 9, 42], [160, 24, 8, -38], [156, 24, 8, 38, 1]]),
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 20), c = ART.pal(c0), e = c.d;
+        return ART.ring(60, 60, R, { n: 14, len: 31, w: 6.5, d0: 4, rot: R() * 20, jt: 4, fill: ART.lin(c.p, c.d), ec: e, tip: 'point', base: true, veins: 1 }) +
+          ART.ring(60, 60, R, { n: 12, len: 23, w: 6, d0: 2, rot: 15, jt: 5, fill: ART.lin(c.l, c.p), ec: e, tip: 'point', base: true, lift: true }) +
+          ART.disc(60, 58, 13.5, '#FBF4EA', '#E8D9C6', '#C9B49A') + ART.seeds(60, 58, 12, 30, mix(c.d, '#FFFFFF', .2), .85, .75) +
+          `<path d="M50 52 Q 60 46, 70 52" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-opacity=".6" stroke-linecap="round"/>`;
+      } },
+    // 山茶花：三圈厚實圓瓣，中心一束金黃雄蕊；深綠革質葉
+    camellia: { cx: 60, cy: 55, base: 86, top: 25, bud: 'ball', soft: true,
+      body: inst => { const R = ART.seeded((inst?.seed ?? 21) + 1), j = ART.jit(R), dk = ART.lin('#7F9870', '#55704C');
+        return ART.leaf(60, 104, 30, 10, -58 + j(5), dk, '#4E6645', { bend: -2 }) + ART.leaf(60, 104, 28, 9, 56 + j(5), ART.lin('#8CA47C', '#617D57'), '#4E6645', { bend: 2 }) +
+          ART.leaf(60, 190, 30, 10, -40 + j(5), ART.lin('#8CA47C', '#617D57'), '#4E6645'); },
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 21), c = ART.pal(c0), e = c.d, rot = R() * 50;
+        return ART.ring(60, 55, R, { n: 7, len: 29, w: 13.5, d0: 2, rot, fill: ART.lin(c.p, c.d), ec: e, base: true, veins: 3, lift: true }) +
+          ART.ring(60, 55, R, { n: 7, len: 21, w: 10.5, d0: 1, rot: rot + 26, fill: ART.lin(c.l, c.p), ec: e, base: true, veins: 2, lift: true }) +
+          ART.ring(60, 55, R, { n: 5, len: 12, w: 7, rot: rot + 10, jt: 12, fill: ART.lin(mix(c.l, '#FFFFFF', .25), c.l), ec: e, tip: 'cup' }) +
+          ART.disc(60, 55, 5.5, '#F6DF8C', '#E2B64E') + ART.seeds(60, 55, 4.5, 11, '#B98A2E', .8);
+      } },
+    // 鳶尾花：三片下垂的深色垂瓣（帶黃色鬚毛）＋三片直立的淺色旗瓣
+    iris: { cx: 60, cy: 56, base: 90, top: 26, bud: 'cup', soft: true,
+      body: inst => { const R = ART.seeded((inst?.seed ?? 22) + 1), j = ART.jit(R);
+        return ART.leaf(60, 296, 150 + j(8), 6, -6 + j(3), ART.lin(...ART.GD), ART.GE, { bend: -4 }) + ART.leaf(60, 296, 120 + j(8), 5.5, 10 + j(3), ART.lin(...ART.GL), ART.GE, { bend: 4 }); },
+      head: (c0, inst) => {
+        const R = ART.seeded(inst?.seed ?? 22), j = ART.jit(R), c = ART.pal(c0), e = c.d;
+        let s = ART.sepals(60, 84, R, [165, 195], 14, 4);
+        [125, 235, 180].forEach(a => { s += ART.petal(60, 62, a + j(6), 0, 28, 11.5, ART.lin(c.p, c.d), e, { tip: 'wavy', base: true, veins: 3, asym: j(.6) });
+          const r = a * Math.PI / 180; s += `<path d="M${f1(60 + 4 * Math.sin(r))} ${f1(62 - 4 * Math.cos(r))} L${f1(60 + 15 * Math.sin(r))} ${f1(62 - 15 * Math.cos(r))}" stroke="#E9B53E" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 1.2"/>`; });
+        return s + [-32, 32, 0].map(a => ART.petal(60, 62, a + j(5), 0, 32, 9, ART.lin(mix(c.l, '#FFFFFF', .2), c.p), e, { tip: 'cup', base: true, veins: 3, lift: true, asym: j(.6) })).join('');
+      } },
   };
   // 節慶主題：後台開關決定是否顯示；網址加 ?christmas、?halloween、?pride 可在關閉時預覽
   // 進行中的活動（current）有專屬分頁、包裝色、場景與幸運主題；已過的活動（past）收進「已過的活動」分頁，只留限定花材與貼紙
@@ -772,27 +909,17 @@
   HEADS.hwtulip = HEADS.tulip;
   // 🎄 聖誕限定主花：冬日玫瑰沿用玫瑰花型；聖誕紅是新的花頭（兩層尖苞片＋中央黃綠小花）
   HEADS.xmasRose = HEADS.rose;
-  HEADS.poinsettia = { cx: 60, cy: 58, base: 88, top: 18, bud: 'green',
-    body: () => pair(210, 38, 11, 54, '#6F8F63') + pair(160, 28, 8.5, 46, LEAF),
-    head: c => {
-      const back = [0, 60, 120, 180, 240, 300].map(a => petal(60, 58, a + 30, 4, 'point', 38, 11, soft(c.p, c.d), .7)).join('');
-      const front = [0, 72, 144, 216, 288].map(a => petal(60, 58, a, 3, 'point', 29, 8.5, soft(c.l, c.p), .65)).join('');
-      const inner = [36, 108, 180, 252, 324].map(a => petal(60, 58, a, 2, 'point', 17, 5.2, c.l)).join('');
-      const eyes = [[0, 0], [-4.2, -2], [4.2, -2], [-2.6, 3.6], [2.6, 3.6], [0, -4.6]].map(([dx, dy], i) => C(60 + dx, 58 + dy, 2.1, i % 2 ? '#C9B23C' : '#8FA54B') + dot(60 + dx - .5, 58 + dy - .6, .6, '#F4E79A')).join('');
-      return back + front + inner + eyes;
+  HEADS.poinsettia = { cx: 60, cy: 58, base: 88, top: 18, bud: 'green', soft: true,
+    body: inst => ART.leaves(ART.seeded((inst?.seed ?? 23) + 1), [[210, 38, 11, -54, 1], [206, 36, 10, 54], [160, 28, 8.5, -46], [156, 27, 8, 46, 1]]),
+    // 聖誕紅：苞片其實是葉子，所以用帶葉脈的葉形畫三層，中央一簇黃綠小花
+    head: (c0, inst) => {
+      const R = ART.seeded(inst?.seed ?? 23), j = ART.jit(R), c = ART.pal(c0), rot = R() * 30;
+      const layer = (n, len, w, r0, fill) => Array.from({ length: n }, (_, i) => ART.leaf(60, 58, len * (1 + j(.1)), w, r0 + i * 360 / n + j(7), fill, c.d, { bend: j(4) })).join('');
+      const eyes = [[0, 0], [-4.2, -2], [4.2, -2], [-2.6, 3.6], [2.6, 3.6], [0, -4.6]].map(([dx, dy], i) =>
+        ART.disc(60 + dx, 58 + dy, 2.1, i % 2 ? '#E2CF6A' : '#B4C46A', i % 2 ? '#C9B23C' : '#8FA54B') + `<circle cx="${f1(60 + dx - .5)}" cy="${f1(58 + dy - .6)}" r=".6" fill="#F4E79A"/>`).join('');
+      return layer(6, 38, 8, rot + 30, ART.lin(c.p, c.d)) + layer(5, 29, 6.4, rot, ART.lin(c.l, c.p)) + layer(5, 17, 4, rot + 36, ART.lin(mix(c.l, '#FFFFFF', .2), c.l)) + eyes;
     } };
   const VARIANTS = { full: '盛開', semi: '半開', bud: '花苞' };
-  const budArt = (h, c) => {
-    const { cx, base: b } = h, front = petal(cx, b, -32, 0, 'point', 22, 5.6, LEAF) + petal(cx, b, 32, 0, 'point', 22, 5.6, LEAF);
-    if (h.bud === 'cup') return petal(cx, b, 0, 0, 'cup', 48, 13.5, c.p, .75) + petal(cx, b, 0, 0, 'cup', 34, 8, c.d) + front;
-    if (h.bud === 'ball') return C(cx, b - 17, 16.5, c.p) + scallop(cx, b - 20, 8.5, 5, c.l, 0, .55) + front + petal(cx, b, 0, 0, 'point', 18, 5, LEAF2);
-    if (h.bud === 'green') return petals(cx, b - 17, 12, 12, 'point', 9, 3.2, c.p) + C(cx, b - 17, 14.5, LEAF) +
-      petals(cx, b - 17, 8, 0, 'point', 12, 4, LEAF2, 22) + dot(cx, b - 17, 1.8, LEAF3);
-    // cluster（繡球）：還沒轉色的青綠小花團
-    let s = scallop(cx, b - 20, 20, 11, mix(LEAF2, c.p, .35));
-    [[0, -8], [-8, 2], [8, 2], [0, 10], [-9, -9], [9, -9]].forEach(([dx, dy], i) => s += scallop(cx + dx, b - 20 + dy, 3.4, 4, i % 2 ? '#E6EBDD' : mix(LEAF2, c.p, .6), 45, .5));
-    return s;
-  };
   // 半開：花頭以接點為中心縮小並略收窄
   const semiArt = (h, c, inst) => `<g transform="translate(${h.cx} ${h.base}) scale(.8 .76) translate(${-h.cx} ${-h.base})">${h.head(c, inst)}</g>`;
   // 花莖：從底部（綁點以下）以貝茲曲線接到花頭，ext = 花莖加長量、bend = 自然彎曲
@@ -802,7 +929,7 @@
     return h.soft ? ART.stem(d, 1.4) : line(d);
   };
   const headArt = (k, h, c, v, inst) => {
-    return v === 'bud' ? (h.budHead ? h.budHead(c, inst) : budArt(h, c)) : v === 'semi' ? semiArt(h, c, inst) : h.head(c, inst);
+    return v === 'bud' ? (h.budHead ? h.budHead(c, inst) : ART.bud(h, c, inst)) : v === 'semi' ? semiArt(h, c, inst) : h.head(c, inst);
   };
   // 花頭以平移跟著花莖頂端走，絕不拉伸變形
   const bloomDraw = () => Object.fromEntries(Object.entries(HEADS).map(([k, h]) =>
