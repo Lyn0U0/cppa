@@ -55,7 +55,7 @@
   .layer-back, .layer-tissue, .layer-front, .layer-ribbon, .layer-flowers { pointer-events: none; }
   .layer-front { transform-origin: 180px 340px; } /* 左右側翼以收腰中心為軸 */
   .layer-back { z-index: 1; } .layer-tissue { z-index: 2; } .layer-flowers { z-index: 3; } .layer-front { z-index: 4; }
-  .layer-ribbon { z-index: 5; } .layer-card { z-index: 6; pointer-events: none; }
+  .layer-ribbon { z-index: 6; } .layer-card { z-index: 5; pointer-events: none; } /* 小卡夾在緞帶下：垂下的緞帶尾自然壓住卡片一角 */
   .layer-card.tucked { z-index: 3; } /* 插地標籤：與花材同層、在後面插入，前包裝紙（4）與緞帶（5）蓋住木棒下半段 */ .sel-layer { z-index: 9; pointer-events: none; }
   /* 🦇 萬聖節裝飾貼紙：在所有圖層最上面，可自由拖曳、旋轉、縮放 */
   .layer-deco { z-index: 8; pointer-events: none; }
@@ -927,8 +927,17 @@
     const d = `M60 298 C 60 ${f1(298 - (298 - top) * .45)}, ${f1(x)} ${f1(top + (298 - top) * .3)}, ${f1(x)} ${f1(top)}`;
     return h.soft ? ART.stem(d, 1.4) : line(d);
   };
+  // 花頭朝向：依 seed 給每朵花不同的轉向、仰角（縱向壓縮＝花面朝上或朝外）與斜切，避免每朵都正面看人；
+  // 以花頭與花莖的接點為軸，花頭不會和花莖脫開。側面花型（鬱金香、海芋、鳶尾）只微轉。
+  // 花頭下方加一圈極淡的接觸陰影，落在後面的花材上，做出紙藝層疊感。
+  const SIDE_VIEW = new Set(['tulip', 'hwtulip', 'prTulip', 'calla', 'iris']);
   const headArt = (k, h, c, v, inst) => {
-    return v === 'bud' ? (h.budHead ? h.budHead(c, inst) : ART.bud(h, c, inst)) : v === 'semi' ? semiArt(h, c, inst) : h.head(c, inst);
+    const art = v === 'bud' ? (h.budHead ? h.budHead(c, inst) : ART.bud(h, c, inst)) : v === 'semi' ? semiArt(h, c, inst) : h.head(c, inst);
+    if (!inst || v === 'bud') return art;
+    const R = ART.seeded((inst.seed ?? 1) + 77), j = a => (R() * 2 - 1) * a, side = SIDE_VIEW.has(k);
+    const rot = side ? j(6) : j(13), sy = side ? 1 : .8 + R() * .2, sk = side ? 0 : j(8), r = (h.cy - h.top) * (v === 'semi' ? .8 : 1);
+    return `<ellipse cx="${f1(h.cx + 2.5)}" cy="${f1(h.cy + r * .5)}" rx="${f1(r * .95)}" ry="${f1(r * .42)}" fill="url(#contactShadow)" opacity=".5"/>` +
+      `<g transform="translate(${h.cx} ${h.base}) rotate(${f1(rot)}) skewX(${f1(sk)}) scale(1 ${f1(sy)}) translate(${-h.cx} ${-h.base})">${art}</g>`;
   };
   // 花頭以平移跟著花莖頂端走，絕不拉伸變形
   const bloomDraw = () => Object.fromEntries(Object.entries(HEADS).map(([k, h]) =>
@@ -1467,6 +1476,14 @@
   // 支點 = 收腰綁點：所有花莖都穿過綁結，旋轉時以綁點為圓心擺動；
   // 綁點以下保留固定 TAIL px 的花莖（藏在包裝紙裡），所以花頭高度和以前一樣
   const PIVOT = { x: 180, y: 342 }, TAIL = 56;
+  // 紙張顆粒：程式產生的極淡噪點紋樣（一次建立，放進共用 defs；匯出時一併帶入）
+  (() => {
+    const R = rng(7); let dots = '';
+    for (let i = 0; i < 110; i++) dots += `<circle cx="${f1(R() * 46)}" cy="${f1(R() * 46)}" r="${f1(.25 + R() * .4)}" fill="${R() < .6 ? '#3A2A22' : '#FFFFFF'}" opacity="${(.025 + R() * .045).toFixed(3)}"/>`;
+    for (let i = 0; i < 14; i++) { const x = R() * 46, y = R() * 46, a = R() * Math.PI; dots += `<path d="M${f1(x)} ${f1(y)} l ${f1(Math.cos(a) * 3)} ${f1(Math.sin(a) * 3)}" stroke="#3A2A22" stroke-width=".3" opacity=".035"/>`; }
+    document.querySelector('#globalDefs defs').insertAdjacentHTML('beforeend', `<pattern id="paperGrain" width="46" height="46" patternUnits="userSpaceOnUse">${dots}</pattern>`);
+  })();
+
   /* ================= 花束構圖引擎 =================
      角色：main 主花（焦點）、filler 配花（填空隙）、line 線型花材（拉高度）、foliage 葉材（外輪廓）、drape 垂墜（往外下垂）。
      三種構圖各有一份「角度 a / 插入深度 d」範本：d 越小花頭越高（負值 = 比基準更高）。
@@ -1475,72 +1492,93 @@
     ivy: 'drape', pepperberry: 'drape', ruscus: 'drape' };
   const roleOf = type => ROLE_OF[type] || ({ base: 'main' })[MAT[type].slot] || MAT[type].slot;
   const ROLE_RANK = { foliage: 0, drape: .5, line: .8, filler: 1, main: 3 };
+  // 三種構圖的參數：s0 / sk / smax＝主花張角隨主花數量成長（少量疏朗、多量飽滿）；dome＝圓頂程度；hv＝高低錯落幅度
   const LAYOUTS = {
-    round: { name: '圓形', icon: '◯', spread: 30, gapFill: true,
-      main: [[0, -6], [-12, 0], [12, 0], [-6, 9], [6, 9], [-20, 7], [20, 7], [0, 15], [-14, 15], [14, 15]],
-      filler: [[-8, -6], [8, -6], [-17, 2], [17, 2], [0, -12], [-25, 9], [25, 9]],
-      line: [[-10, -20], [10, -18], [0, -26], [-21, -8], [21, -8]],
-      foliage: [[-30, 6], [30, 6], [-36, 14], [36, 14], [-23, 12], [23, 12], [0, -8]],
-      drape: [[-37, 26], [37, 26]] },
-    korean: { name: '韓式自然', icon: '❀', spread: 32, gapFill: true,
-      main: [[-3, -14], [10, -2], [-14, 4], [20, 12], [3, 10], [-22, 14], [14, -9]],
-      filler: [[6, -26], [-12, -18], [18, -14], [-24, -4], [26, 2], [0, -8]],
-      line: [[-6, -38], [14, -31], [-18, -25], [24, -19]],
-      foliage: [[-30, -6], [32, 0], [-37, 10], [12, -28], [38, 14], [-18, -24]],
-      drape: [[-37, 30], [35, 36]] },
-    ikebana: { name: '日系線型', icon: '⌇', spread: 18, gapFill: false,
-      main: [[-2, -6], [9, 16], [-8, 30], [4, 36], [-14, 20]],
-      filler: [[7, -24], [-6, 8], [14, 4], [-12, -8]],
-      line: [[-4, -46], [8, -40], [-12, -30], [16, -24]],
-      foliage: [[-10, -40], [18, -12], [-22, 4], [26, 16]],
-      drape: [[24, 34], [-28, 40]] },
+    round: { name: '圓形', icon: '◯', s0: 11, sk: 2.3, smax: 30, dome: 24, hv: 4, clusters: 1 },
+    korean: { name: '韓式自然', icon: '❀', s0: 13, sk: 2.5, smax: 32, dome: 12, hv: 12, clusters: 2 },
+    ikebana: { name: '日系線型', icon: '⌇', s0: 7, sk: 1.3, smax: 17, dome: 0, hv: 6, clusters: 1, vertical: true },
   };
+  /* 自然群聚構圖：
+     1. 主花圍著 1~2 個群聚中心（韓式有一大一小兩群），彼此允許重疊；最小間距隨數量縮小 → 少量疏朗、多量飽滿
+     2. 焦點主花最高、略大、排在主花最前方；外側主花較低、略小、往後退
+     3. 配花 2~3 枝一組，塞進主花之間最大的空隙；線型花材往上拉高度；葉材從後方與外圍伸出
+     4. 同一個 seed 永遠排出同一束：加花時沿用 seed，新花融入原本的構圖；按「隨機重排」才換 seed
+     5. 手動拖曳過的花（manual）保留原位，只參與前後排序 */
   const COMPOSE = (() => {
-    const J = (R, a) => (R() * 2 - 1) * a;
-    // 範本第 i 個位置；超出範本長度時往外一圈、略低
-    const slotAt = (L, role, i, side, R) => {
-      const list = L[role], [a, d] = list[i % list.length], ring = Math.floor(i / list.length);
-      const ang = side * (a + Math.sign(a || 1) * ring * 5) + J(R, 2.5);
-      return { rot: clamp(ang, -38, 38), depth: d + ring * 8 + J(R, 4) };
-    };
-    // 配花填空隙：找主花角度間最大的空隙放進去，比兩側主花略高，避免大片空白也避免平均分布
-    const fillGaps = (L, mains, n, R) => {
-      const pts = mains.map(m => ({ a: m.rot, d: m.depth })).concat([{ a: -L.spread, d: 10 }, { a: L.spread, d: 10 }]);
-      const out = [];
-      for (let k = 0; k < n; k++) {
-        pts.sort((x, y) => x.a - y.a);
-        let best = 0, bi = 0;
-        for (let i = 1; i < pts.length; i++) { const g = pts[i].a - pts[i - 1].a; if (g > best) { best = g; bi = i; } }
-        const A = pts[bi - 1], B = pts[bi], t = .35 + R() * .3;
-        const p = { rot: clamp(A.a + (B.a - A.a) * t, -36, 36), depth: Math.min(A.d, B.d) - 6 - R() * 10 };
-        if (best < 7) { p.rot = clamp(J(R, L.spread), -36, 36); p.depth = -14 - R() * 12; } // 已經很滿：往上層點綴
-        pts.push({ a: p.rot, d: p.depth }); out.push(p);
+    const compose = (flowers, layoutId, seed) => {
+      const L = LAYOUTS[layoutId] || LAYOUTS.korean, R = ART.seeded(seed), j = a => (R() * 2 - 1) * a, side = R() < .5 ? -1 : 1;
+      const gauss = () => (R() + R() + R() - 1.5) / 1.5;
+      const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const k = (R() * (i + 1)) | 0; [a[i], a[k]] = [a[k], a[i]]; } return a; };
+      const by = { main: [], filler: [], line: [], foliage: [], drape: [] };
+      flowers.forEach(f => by[roleOf(f.type)].push(f));
+      const free = list => shuffle(list.filter(f => !f.manual));
+      const nm = by.main.length, spread = clamp(L.s0 + L.sk * nm, L.s0, L.smax);
+      const put = (f, rot, depth) => { if (!f.manual) { f.rot = clamp(rot, -38, 38); f.depth = depth; } };
+
+      // ---- 主花 ----
+      const mains = free(by.main);
+      const fi = Math.max(0, mains.findIndex(f => f.v === 'full'));
+      if (mains.length) mains.unshift(...mains.splice(fi, 1));
+      const c0 = side * (2 + R() * 3), c1 = -side * spread * .62, focal = mains[0];
+      const ang = mains.map((f, i) => L.vertical ? side * (i % 2 ? -1 : 1) * (i ? 3 + i * 2.6 : 1) + j(2)
+        : !i ? c0 : (L.clusters === 2 && i % 3 === 2 ? c1 : c0) + gauss() * spread * .6);
+      // 間距鬆弛：少量花時拉開、多量花時允許重疊
+      const mg = clamp(24 / Math.sqrt(Math.max(1, nm)), 4.5, 12), ord = ang.map((a, i) => i).sort((x, y) => ang[x] - ang[y]);
+      for (let k = 1; k < ord.length; k++) if (ang[ord[k]] - ang[ord[k - 1]] < mg) ang[ord[k]] = ang[ord[k - 1]] + mg * (.75 + R() * .35);
+      const shift = ord.length ? (ang[ord[0]] + ang[ord[ord.length - 1]]) / 2 - (L.clusters === 2 ? -side * spread * .12 : 0) : 0;
+      mains.forEach((f, i) => {
+        const a = clamp(ang[i] - shift, -spread, spread), t = Math.abs(a) / spread;
+        const lift = Math.min(8, nm * .9); // 花越多整束越飽滿，焦點略往下收，避免頂到畫面上緣
+        const depth = (L.vertical ? -8 + i * 13 + j(4) : i === 0 ? -14 + j(3) : -5 + L.dome * t * t + j(L.hv)) + lift;
+        put(f, a, depth);
+        f.s0 ??= f.scale; f.scale = +(f.s0 * (f === focal ? 1.07 : 1 - .07 * t)).toFixed(3);
+      });
+      const placedMains = by.main.map(f => ({ a: f.rot, d: f.depth || 0 }));
+
+      // ---- 配花：2~3 枝一組塞進最大空隙 ----
+      const fl = free(by.filler);
+      if (L.vertical) fl.forEach((f, i) => put(f, side * (i % 2 ? 1 : -1) * (4 + i * 3) + j(2), 10 + i * 5 + j(5)));
+      else {
+        const pts = placedMains.concat([{ a: -spread - 7, d: 8 }, { a: spread + 7, d: 8 }]);
+        for (let i = 0; i < fl.length;) {
+          pts.sort((x, y) => x.a - y.a);
+          let best = -1, bi = 1;
+          for (let k = 1; k < pts.length; k++) { const g = pts[k].a - pts[k - 1].a; if (g > best) { best = g; bi = k; } }
+          const A = pts[bi - 1], B = pts[bi], mid = A.a + (B.a - A.a) * (.35 + R() * .3), d0 = Math.min(A.d, B.d) - 6 - R() * 8;
+          const n = Math.min(fl.length - i, best > 14 && R() < .4 ? 3 : 2);
+          for (let k = 0; k < n; k++, i++) {
+            const a = best < 6 ? j(spread) : mid + (k ? (k % 2 ? 1 : -1) * (3 + R() * 3) : 0), d = best < 6 ? -16 - R() * 12 : d0 + (k ? j(6) + 3 : 0);
+            put(fl[i], a, d); pts.push({ a, d });
+          }
+        }
       }
-      return out;
-    };
-    // 一朵花要加入時的落點（不動到其他花）
-    const placeOne = (layoutId, type, idx) => {
-      const L = LAYOUTS[layoutId] || LAYOUTS.round, R = Math.random, side = idx % 2 && Math.random() < .5 ? -1 : 1;
-      const p = slotAt(L, roleOf(type), idx, side, R);
-      return { ...p, kx: 0, flip: p.rot > 0 };
-    };
-    // 整束重新構圖
-    const compose = (flowers, layoutId, seed = (Math.random() * 1e9) | 0) => {
-      const L = LAYOUTS[layoutId] || LAYOUTS.round, R = ART.seeded(seed), side = R() < .5 ? -1 : 1;
-      const by = {};
-      flowers.forEach(f => (by[roleOf(f.type)] = by[roleOf(f.type)] || []).push(f));
-      const order = a => { for (let i = a.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-      const placed = [];
-      ['main', 'foliage', 'line', 'drape'].forEach(role => order(by[role] || []).forEach((f, i) => placed.push(Object.assign(f, slotAt(L, role, i, side, R)))));
-      const fl = order(by.filler || []), mains = by.main || [];
-      const spots = L.gapFill && mains.length ? fillGaps(L, mains, fl.length, R) : fl.map((_, i) => slotAt(L, 'filler', i, side, R));
-      fl.forEach((f, i) => Object.assign(f, spots[i]));
-      flowers.forEach(f => { f.kx = 0; f.flip = f.rot > 1.5 ? true : f.rot < -1.5 ? false : R() < .5; });
-      // 前後順序：角色圖層 → 同角色中花頭越高越靠後，較低的擋在前面
-      flowers.sort((a, b) => ROLE_RANK[roleOf(a.type)] - ROLE_RANK[roleOf(b.type)] || a.depth - b.depth);
+      // ---- 線型花材：往上拉出高度（韓式集中在一側做出不對稱） ----
+      free(by.line).forEach((f, i) => {
+        const a = L.vertical ? j(5) + side * i * 4 : L.clusters === 2 ? side * (spread * .25 + R() * spread * .55) : (i % 2 ? side : -side) * (R() * spread * .7);
+        put(f, a, (L.vertical ? -36 : -18) - R() * 10 - i * 2);
+      });
+      // ---- 葉材：從後方與外圍延伸 ----
+      free(by.foliage).forEach((f, k) => {
+        if (L.vertical) return put(f, side * (8 + k * 7) * (k % 3 === 2 ? -1 : 1) + j(3), -30 + k * 10 + j(4));
+        if (k === 2) return put(f, j(8), -18 - R() * 8);                               // 後方中央一枝，撐出高度
+        const sd = k % 2 ? side : -side, ring = Math.floor(k / 2);
+        put(f, sd * (spread * .85 + 4 + R() * 7 + ring * 4), -4 + R() * 14 + ring * 4);
+      });
+      // ---- 垂墜：從外圍低處往外下垂 ----
+      free(by.drape).forEach((f, k) => put(f, (k % 2 ? side : -side) * (spread + 8 + R() * 4), 24 + R() * 10));
+
+      // 花莖順著傾斜方向往外彎（花頭偏移），左右翻面跟著方向
+      flowers.forEach(f => {
+        if (f.manual) return;
+        if (HEADS[f.type]) f.bend = +clamp(f.rot * .24 + j(2.5), -8, 8).toFixed(1);
+        f.kx = 0; f.flip = f.rot > 2 ? true : f.rot < -2 ? false : R() < .5;
+      });
+      // 前後順序：角色圖層 → 主花「外側、較高的在後，中央焦點在前」；其他角色花頭越高越後面
+      const key = f => roleOf(f.type) === 'main' ? -Math.abs(f.rot) + (f.depth || 0) * .4 + (f === focal ? 20 : 0) : f.depth || 0;
+      flowers.sort((a, b) => ROLE_RANK[roleOf(a.type)] - ROLE_RANK[roleOf(b.type)] || key(a) - key(b));
       return flowers;
     };
-    return { compose, placeOne };
+    return { compose };
   })();
 
   /* ================= 狀態 ================= */
@@ -1548,7 +1586,7 @@
     flowers: [], sel: null, mode3d: false, fortune: null, focus: null, activeMat: 'rose', tab: 'main', wrapSub: 'outer', finished: false,
     wrap: { outer: 'korean', outerColor: 'oat', tissue: 'tissue', tissueColor: 'white', tie: 'long', tieColor: 'cream' },
     card: { style: 'label', tone: 'white', to: '親愛的你', msg: '願你被世界溫柔以待', sign: '想你的人', x: 196, y: 372 },
-    cardSub: 'style', scene: 'paper', layout: 'korean', decos: [], selDeco: null, festival: FESTIVALS[0] || null, pastSub: null,
+    cardSub: 'style', scene: 'paper', layout: 'korean', layoutSeed: (Math.random() * 1e9) | 0, decos: [], selDeco: null, festival: FESTIVALS[0] || null, pastSub: null,
     curColor: Object.fromEntries(Object.keys(MAT).map(k => [k, 0])),
   };
   let uidN = 1, lastAdded = null, scale = 1, drag = null;
@@ -1678,6 +1716,11 @@
 
   // 每款外層主紙：後背紙（Layer 1）與前包覆摺紙（Layer 3）＋ 前層形狀（給反光用）
   const GEO_BACK = 'M180 352 L 34 120 A 168 168 0 0 1 326 120 Z';
+  const KOREAN_BACK = ['M180 356 C 120 336, 30 270, 16 182 C 12 160, 20 142, 34 134 C 40 116, 56 106, 72 110 C 82 92, 102 86, 120 94 C 134 78, 158 74, 176 88 C 182 92, 186 98, 188 104 Z',
+    'M180 356 C 242 336, 332 272, 346 186 C 350 164, 342 146, 328 138 C 322 120, 306 110, 290 114 C 280 96, 260 90, 242 98 C 228 82, 204 78, 186 92 C 180 96, 176 102, 174 108 Z'];
+  // 後背紙高度：以收腰為基準往下壓低（韓式已重畫成低版，不再壓縮）
+  const BACK_SQ = { korean: 1, craft: .86, cello: .86, geo: .84, cone: .9 };
+  const backSq = outer => { const k = BACK_SQ[outer] ?? 1; return k === 1 ? '' : `translate(180 352) scale(1 ${k}) translate(-180 -352)`; };
   const OUTER_ART = {
     // 極簡幾何圓錐：圓弧頂後背＋左右兩片對稱三角，無摺角
     geo: {
@@ -1687,28 +1730,32 @@
         return { l: { paths: [L], art: `<path d="${L}" fill="${p.base}" ${SP(p)}/>` }, r: { paths: [R], art: `<path d="${R}" fill="${p.light}" ${SP(p)}/>` } };
       },
     },
+    // 韓式：兩張後背紙以柔和的扇貝弧收邊、比舊版低約 45px；摺痕改成自然弧線，前片翻折改成捲邊
     korean: {
       back: p => {
-        const L = 'M180 356 C 118 334, 26 262, 10 160 L 34 116 L 62 128 L 82 74 L 118 88 L 148 42 L 184 62 Z';
-        const R = 'M180 356 C 242 334, 338 266, 352 168 L 332 120 L 302 130 L 286 70 L 250 82 L 222 30 L 194 54 L 176 70 Z';
-        return `<path d="${L}" fill="${p.dark}" ${SP(p)}/>${texFill(L, 'korean')}` +
-          `<path d="M10 160 L 34 116 L 62 128 L 82 74 L 118 88 L 148 42 L 184 62" transform="translate(2 6)" fill="none" stroke="${p.gold}" stroke-width="1.6" stroke-linejoin="round"/>` +
-          `<path d="${R}" fill="${p.base}" ${SP(p)}/>${texFill(R, 'korean')}` +
-          `<path d="M352 168 L 332 120 L 302 130 L 286 70 L 250 82 L 222 30 L 194 54" transform="translate(-2 6)" fill="none" stroke="${p.gold}" stroke-width="1.6" stroke-linejoin="round"/>` +
-          pline(p, 'M180 350 C 150 260, 110 160, 82 76') + pline(p, 'M180 350 C 214 260, 254 160, 286 72') + hl('M300 140 C 312 156, 322 176, 330 196', 4, .3);
+        const [L, R] = KOREAN_BACK, rimL = KOREAN_BACK[0].slice(KOREAN_BACK[0].indexOf('16 182')).replace(/ Z$/, ''), rimR = KOREAN_BACK[1].slice(KOREAN_BACK[1].indexOf('346 186')).replace(/ Z$/, '');
+        return `<path d="${L}" fill="${p.dark}" ${SP(p)}/>` +
+          `<path d="M${rimL.split(' C ').slice(0, -1).join(' C ')}" transform="translate(2 5)" fill="none" stroke="${p.gold}" stroke-width="1.3" stroke-linecap="round" opacity=".85"/>` +
+          `<path d="${R}" fill="${p.base}" ${SP(p)}/>` +
+          `<path d="M${rimR.split(' C ').slice(0, -1).join(' C ')}" transform="translate(-2 5)" fill="none" stroke="${p.gold}" stroke-width="1.3" stroke-linecap="round" opacity=".85"/>` +
+          pline(p, 'M180 350 C 150 270, 104 172, 72 114', .2) + pline(p, 'M180 350 C 162 262, 140 164, 120 98', .14) +
+          pline(p, 'M180 350 C 212 262, 258 172, 290 118', .2) + pline(p, 'M180 350 C 200 262, 222 164, 242 102', .14) +
+          hl('M300 150 C 314 166, 324 186, 330 206', 3, .3) + hl('M40 160 C 46 146, 56 134, 66 128', 2.4, .35);
       },
       front: p => {
-        const L = 'M38 236 L 92 212 L 128 238 L 214 226 L 198 344 L 164 344 Z', R = 'M322 250 L 272 236 L 240 262 L 146 246 L 166 344 L 198 344 Z';
+        const L = 'M38 236 C 56 222, 76 212, 94 214 C 106 226, 118 234, 132 235 C 160 232, 190 228, 214 226 L 198 344 L 164 344 Z';
+        const R = 'M322 250 C 306 240, 288 234, 270 236 C 262 248, 252 258, 238 261 C 208 258, 176 250, 146 246 L 166 344 L 198 344 Z';
         return {
           l: { paths: [SKIRT_L, L],
-            art: `<path d="${SKIRT_L}" fill="${p.base}" ${SP(p)}/>${texFill(SKIRT_L, 'korean')}` +
-              `<path d="${L}" fill="${p.light}" ${SP(p)}/>${texFill(L, 'korean')}<path d="M92 212 L 104 236 L 128 238 Z" fill="${p.dark}" ${SP(p)}/>` +
-              `<path d="M38 236 L 92 212 L 128 238 L 214 226" transform="translate(1 5)" fill="none" stroke="${p.gold}" stroke-width="1.5" stroke-linejoin="round"/>` },
+            art: `<path d="${SKIRT_L}" fill="${p.base}" ${SP(p)}/>` +
+              `<path d="${L}" fill="${p.light}" ${SP(p)}/><path d="M94 214 C 98 226, 110 234, 128 235 C 112 230, 102 224, 94 214 Z" fill="${p.dark}" ${SP(p)}/>` +
+              `<path d="M38 236 C 56 222, 76 212, 94 214 C 106 226, 118 234, 132 235 C 160 232, 190 228, 214 226" transform="translate(1 4.5)" fill="none" stroke="${p.gold}" stroke-width="1.3" stroke-linecap="round" opacity=".85"/>` +
+              pline(p, 'M120 240 C 140 280, 156 316, 168 342', .16) },
           r: { paths: [SKIRT_R, R],
-            art: `<path d="${SKIRT_R}" fill="${p.base}" ${SP(p)}/>${texFill(SKIRT_R, 'korean')}${pline(p, 'M181 344 L 180 470')}` +
-              `<path d="${R}" fill="${p.base}" ${SP(p)}/>${texFill(R, 'korean')}<path d="M272 236 L 262 256 L 240 262 Z" fill="${p.dark}" ${SP(p)}/>` +
-              `<path d="M322 250 L 272 236 L 240 262 L 146 246" transform="translate(-1 5)" fill="none" stroke="${p.gold}" stroke-width="1.5" stroke-linejoin="round"/>` +
-              pline(p, 'M236 266 C 214 296, 198 320, 188 342') },
+            art: `<path d="${SKIRT_R}" fill="${p.base}" ${SP(p)}/>${pline(p, 'M181 344 L 180 470')}` +
+              `<path d="${R}" fill="${p.base}" ${SP(p)}/><path d="M270 236 C 268 250, 256 259, 240 261 C 254 254, 264 246, 270 236 Z" fill="${p.dark}" ${SP(p)}/>` +
+              `<path d="M322 250 C 306 240, 288 234, 270 236 C 262 248, 252 258, 238 261 C 208 258, 176 250, 146 246" transform="translate(-1 4.5)" fill="none" stroke="${p.gold}" stroke-width="1.3" stroke-linecap="round" opacity=".85"/>` +
+              pline(p, 'M236 266 C 214 296, 198 320, 188 342', .22) },
         };
       },
     },
@@ -1768,13 +1815,13 @@
 
   // 後包裝紙：疊一層花束內側的環境遮蔽（越靠收腰越暗），做出紙張包住花材的深度
   function backWrapSVG(w, vb) {
-    const ao = (BACK_OUTLINE[w.outer] || []).map(d => `<path d="${d}" fill="url(#backAO)"/>`).join('');
+    const ao = (BACK_OUTLINE[w.outer] || []).map(d => `<path d="${d}" fill="url(#backAO)"/><path d="${d}" fill="url(#paperGrain)"/>`).join('');
     const p = paperOf(colorOf(OUTER_COLORS, w.outerColor).c);
-    return svgWrap(softenWrap(OUTER_ART[w.outer].back(p), p.ink) + ao, vb);
+    return svgWrap(`<g transform="${backSq(w.outer)}">${softenWrap(OUTER_ART[w.outer].back(p), p.ink)}${ao}</g>`, vb);
   }
   // 前包裝紙左右兩片（side: 'l' | 'r'）；不給 side 時合成一張（給工作台縮圖用）
   const foldArt = (f, side) => f[side].art + (f[side].paths || []).map(d =>
-    `<path d="${d}" fill="url(#paperSheen)"/><path d="${d}" fill="url(#paperSide)"/>`).join('');
+    `<path d="${d}" fill="url(#paperSheen)"/><path d="${d}" fill="url(#paperSide)"/><path d="${d}" fill="url(#paperGrain)"/>`).join('');
   function frontWrapSVG(w, vb, side) {
     const p = paperOf(colorOf(OUTER_COLORS, w.outerColor).c), f = OUTER_ART[w.outer].front(p);
     return svgWrap(softenWrap(side ? foldArt(f, side) : foldArt(f, 'l') + foldArt(f, 'r'), p.ink), vb);
@@ -1798,7 +1845,7 @@
   }
   // 外層後背紙輪廓（內襯的裁切範圍）
   const BACK_OUTLINE = {
-    korean: ['M180 356 C 118 334, 26 262, 10 160 L 34 116 L 62 128 L 82 74 L 118 88 L 148 42 L 184 62 Z', 'M180 356 C 242 334, 338 266, 352 168 L 332 120 L 302 130 L 286 70 L 250 82 L 222 30 L 194 54 L 176 70 Z'],
+    korean: KOREAN_BACK,
     craft: [CRAFT_BACK], cello: [CRAFT_BACK], geo: [GEO_BACK],
     cone: ['M180 362 L 40 112 C 90 78, 138 68, 180 72 C 222 68, 270 78, 320 112 Z'],
   };
@@ -1807,7 +1854,7 @@
   const TISSUE_INSET = .965;
   const scaleAt = k => `translate(180 ${WAIST_Y}) scale(${k}) translate(-180 ${-WAIST_Y})`;
   const tissueClip = outer => {
-    const id = `tclip-${outer}`, paths = k => BACK_OUTLINE[outer].map(d => `<path d="${d}" transform="${scaleAt(k)}"/>`).join('');
+    const id = `tclip-${outer}`, paths = k => BACK_OUTLINE[outer].map(d => `<path d="${d}" transform="${backSq(outer)} ${scaleAt(k)}"/>`).join('');
     // clipPath 裡不能放 <g>：縮放直接套在每條路徑上
     return [id, `<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse">${paths(TISSUE_INSET)}</clipPath>` +
       `<clipPath id="${id}-outer" clipPathUnits="userSpaceOnUse">${paths(1)}</clipPath>` +
@@ -1820,7 +1867,7 @@
     const [id, defs] = tissueClip(w.outer), { art, sil } = tissueArt(w);
     // 被裁切的那一段邊緣補上深棕細線：沿裁切輪廓描線，但只畫在內襯形狀範圍內，與內襯原本的邊線接成一條
     const seam = `<defs><clipPath id="${id}-sil" clipPathUnits="userSpaceOnUse"><path d="${sil}"/></clipPath></defs>` +
-      `<g clip-path="url(#${id}-sil)">` + BACK_OUTLINE[w.outer].map(d => `<path d="${d}" transform="${scaleAt(TISSUE_INSET)}" fill="none" stroke="${INK}" stroke-width="1.3" stroke-opacity=".75" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join('') + '</g>';
+      `<g clip-path="url(#${id}-sil)">` + BACK_OUTLINE[w.outer].map(d => `<path d="${d}" transform="${backSq(w.outer)} ${scaleAt(TISSUE_INSET)}" fill="none" stroke="${INK}" stroke-width="1.3" stroke-opacity=".75" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join('') + '</g>';
     const ec = mix(colorOf(TISSUE_COLORS, w.tissueColor).c, '#3A2A22', .38);
     return svgWrap(defs + softenWrap(`<g clip-path="url(#${id}-cut)"><g clip-path="url(#${id}-outer)"><g filter="url(#${id}-shadow)">` +
       `<g clip-path="url(#${id})">${art}</g>${seam}</g></g></g>`, ec), vb);
@@ -1956,10 +2003,10 @@
   /* ================= 小卡（Layer 5：長方形專業標籤牌）與空間背景 ================= */
   const CARD_TONES = [{ id: 'white', n: '純白', c: '#FFFFFF' }, { id: 'stone', n: '石灰', c: '#E8E8E2' }, { id: 'sage', n: '鼠尾草', c: '#DCE5D2' }];
   const CARD_STYLES = {
-    label: { name: '植物學名標籤', short: '學名標籤', en: 'Specimen Label', w: 124, h: 70, def: [196, 372], box: [8, 19, 116, 64], lines: 3 },
+    label: { name: '植物學名標籤', short: '學名標籤', en: 'Specimen Label', w: 124, h: 70, def: [198, 376], tilt: -3.5, box: [8, 19, 116, 64], lines: 3 },
     // def＝木棒底端（藏在前包裝紙後面）的位置；rot＝往右斜插的角度
     stake: { name: '插地標籤牌', short: '插地標籤', en: 'Plant Stake', w: 96, h: 70, stake: 104, def: [196, 300], rot: 15, tucked: true, box: [7, 17, 89, 65], lines: 2 },
-    hang: { name: '吊掛標籤牌', short: '吊掛標籤', en: 'Hang Tag', w: 72, h: 108, def: [222, 352], box: [8, 27, 64, 101], lines: 5, hole: [36, 11] },
+    hang: { name: '吊掛標籤牌', short: '吊掛標籤', en: 'Hang Tag', w: 72, h: 108, def: [222, 352], tilt: 4, box: [8, 27, 64, 101], lines: 5, hole: [36, 11] },
     none: { name: '隱藏小卡', short: '隱藏小卡', en: 'None' },
   };
   const QUOTES = [
@@ -1988,7 +2035,10 @@
       g = `<path d="M10 .5 L62 .5 L71.5 10 L71.5 ${c.h - .5} L.5 ${c.h - .5} L.5 10 Z" fill="${bg}" ${S}/>` +
         `<circle cx="36" cy="11" r="3.5" fill="#F5F5F0" ${S}/>` + header(22, 7, W - 7);
     }
-    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${g}</svg>`;
+    // 紙卡：同色系細框＋紙張顆粒＋貼在花束上的極淡接觸陰影
+    const ec = mix(bg, '#3A2A22', .5), body = st === 'hang' ? `M10 .5 L62 .5 L71.5 10 L71.5 ${c.h - .5} L.5 ${c.h - .5} L.5 10 Z` : `M.5 .5 H${W - .5} V${c.h - .5} H.5 Z`;
+    g = g.replace(/stroke="#4A403A" stroke-width="1"/g, `stroke="${ec}" stroke-width=".8"`);
+    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="overflow:visible"><path d="${body}" transform="translate(1.6 2.4)" fill="#3A2A22" opacity=".09"/>${g}<path d="${body}" fill="url(#paperGrain)"/></svg>`;
   }
 
   function cardInner(c) {
@@ -2183,7 +2233,7 @@
       el.style.transformOrigin = `46px ${H}px`; el.style.transform = `rotate(${st.rot}deg) scale(${CARD_SCALE})`;
     } else {
       el.style.left = c.x + 'px'; el.style.top = c.y + 'px';
-      el.style.transformOrigin = '50% 0'; el.style.transform = `scale(${CARD_SCALE})`;
+      el.style.transformOrigin = '50% 0'; el.style.transform = `rotate(${st.tilt || 0}deg) scale(${CARD_SCALE})`;
     }
     const str = $('#cardString');
     if (st.hole) {
@@ -2456,20 +2506,35 @@
   }
   function addFlower(type) {
     const m = MAT[type];
-    const role = roleOf(type), idx = state.flowers.filter(f => roleOf(f.type) === role).length;
-    const f = anchor({ id: 'f' + uidN++, type, color: state.curColor[type], ...COMPOSE.placeOne(state.layout, type, idx), ...newInstance(type) });
-    // 依角色圖層排序插入：葉材在最後方、主花在最前方，新手更容易排出層次
-    const at = state.flowers.findIndex(g => ROLE_RANK[roleOf(g.type)] > ROLE_RANK[role]);
-    if (at < 0) state.flowers.push(f); else state.flowers.splice(at, 0, f);
+    // 新花加入後，用同一個 seed 重新構圖：整束自然融入（手動調整過的花不動）
+    const f = { id: 'f' + uidN++, type, color: state.curColor[type], rot: 0, depth: 0, ...newInstance(type) };
+    state.flowers.push(f);
+    const before = new Map(state.flowers.map(g => [g.id, [g.rot, g.depth]]));
+    COMPOSE.compose(state.flowers, state.layout, state.layoutSeed).forEach(anchor);
+    const moved = state.flowers.some(g => g !== f && before.get(g.id)?.join() !== [g.rot, g.depth].join());
     lastAdded = f.id; state.focus = f.id; state.activeMat = type;
     state.sel = null;
-    renderFlowers(); renderWorkspace();
+    if (moved) {
+      // 先以舊位置畫出，下一幀再滑到新構圖位置
+      const now = new Map(state.flowers.map(g => [g.id, [g.rot, g.depth, g.x, g.y, g.flip, g.bend, g.scale]]));
+      state.flowers.forEach(g => { if (g !== f && before.has(g.id)) { const [r, d] = before.get(g.id); g.rot = r; g.depth = d; anchor(g); } });
+      renderFlowers();
+      state.flowers.forEach(g => { const [r, d, x, y, fl, b, sc] = now.get(g.id); Object.assign(g, { rot: r, depth: d, x, y, flip: fl, bend: b, scale: sc }); });
+      requestAnimationFrame(() => {
+        layerFlowers.classList.add('animate'); state.flowers.forEach(applyFlower);
+        clearTimeout(addAnimT); addAnimT = setTimeout(() => layerFlowers.classList.remove('animate'), 700);
+      });
+    } else renderFlowers();
+    renderWorkspace();
     sparkleAt(layerFlowers.querySelector(`[data-id="${f.id}"]`)); SFX.tap(); SFX.rustle();
     toast(`${m.seasonal ? '★ ' : ''}${m.name}${HEADS[type] ? `（${VARIANTS[f.v]}）` : ''}・${m.meaning}`);
   }
+  let addAnimT;
   function reshuffle() {
     if (!state.flowers.length) return toast('花束還是空的喔');
-    COMPOSE.compose(state.flowers, state.layout).forEach(anchor);
+    state.layoutSeed = (Math.random() * 1e9) | 0;
+    state.flowers.forEach(f => delete f.manual); // 重排＝整束重新構圖，手動位置一併重排
+    COMPOSE.compose(state.flowers, state.layout, state.layoutSeed).forEach(anchor);
     zMap = depthMap();
     layerFlowers.classList.add('animate');
     state.flowers.forEach(applyFlower);
@@ -2633,7 +2698,7 @@
     }
     if (drag.mode === 'move') {
       const dx = p.x - drag.px, dy = p.y - drag.py;
-      if (!drag.moved) { if (Math.hypot(dx, dy) < 3) return; drag.moved = true; stage.classList.add('xray'); SFX.rustle(.6); }
+      if (!drag.moved) { if (Math.hypot(dx, dy) < 3) return; drag.moved = true; f.manual = true; stage.classList.add('xray'); SFX.rustle(.6); }
       // 花頭跟著手指走：左右拖＝繞綁點擺角度；上下拖＝沿花莖拉高／插深
       f.rot = clamp(drag.rot0 + angDiff(knotAngle(p), drag.a0), -40, 40);
       const r = f.rot * Math.PI / 180, along = dx * -Math.sin(r) + dy * Math.cos(r); // 正值＝往下
@@ -2643,7 +2708,7 @@
       const box = layerFlowers.querySelector(`[data-id="${f.id}"] .flip > div`);
       if (box) box.innerHTML = flowerSVG(f.type, f.color, '', '', f);
     } else {
-      f.rot = clamp(drag.rot0 + angDiff(knotAngle(p), drag.a0), -40, 40);
+      f.rot = clamp(drag.rot0 + angDiff(knotAngle(p), drag.a0), -40, 40); f.manual = true;
     }
     anchor(f);
     applyFlower(f);
@@ -3006,7 +3071,7 @@
     const R = (lo, hi) => lo + Math.random() * (hi - lo);
     const side = () => (Math.random() < .5 ? -1 : 1);
     const place = (type, ci, rot, depth, v) => {
-      const f = anchor({ id: 'f' + uidN++, type, color: ci, rot, depth, kx: R(-4, 4), flip: Math.random() < .5, ...newInstance(type, v) });
+      const f = anchor({ id: 'f' + uidN++, type, color: ci, rot, depth, kx: R(-4, 4), flip: Math.random() < .5, ...newInstance(type, v), manual: true }); // 幸運花束是設計好的構圖：之後加花不打亂
       const at = state.flowers.findIndex(g => rankOf(g) > RANK[MAT[type].slot]);
       if (at < 0) state.flowers.push(f); else state.flowers.splice(at, 0, f);
       popIds.set(f.id, order++ * 75);
