@@ -35,6 +35,8 @@
   .row { display: flex; align-items: center; gap: 12px; padding: 14px 4px; border-top: 1px solid var(--line); }
   .row:first-of-type { border-top: 0; }
   .row .ico { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; font-size: 20px; flex-shrink: 0; }
+  .row .ico.xm { background: #FBEDEC; border: 1.5px solid #D98C90; }
+  .group { margin: 14px 0 0; font-size: 11px; letter-spacing: .12em; color: var(--muted); }
   .row .ico.hw { background: #FFF1E4; border: 1.5px solid #E8B48A; }
   .row .ico.pr { border: 1.5px solid transparent; background-image: linear-gradient(#fff, #fff), linear-gradient(90deg, #E46A6A, #F09A55, #F2CF55, #74B874, #5F92D8, #9C72C8);
     background-origin: border-box; background-clip: padding-box, border-box; }
@@ -79,6 +81,13 @@
   <section id="panel" class="hide">
     <h1>🌷 限時主題控制台</h1>
     <p class="sub">切換後所有訪客的前台會一起套用</p>
+    <div class="group">進行中的活動</div>
+    <div class="row">
+      <div class="ico xm">🎄</div>
+      <div class="txt"><div class="name">聖誕節限時主題</div><div class="state" id="st-christmas">讀取中…</div></div>
+      <button class="switch" role="switch" aria-checked="false" aria-label="聖誕節限時主題" data-key="christmas" disabled></button>
+    </div>
+    <div class="group">已過的活動（收在前台「已過的活動」分頁）</div>
     <div class="row">
       <div class="ico hw">🎃</div>
       <div class="txt"><div class="name">萬聖節限時主題</div><div class="state" id="st-halloween">讀取中…</div></div>
@@ -111,7 +120,9 @@
 
   const $ = s => document.querySelector(s);
   const show = id => ['setup', 'login', 'panel'].forEach(k => $('#' + k).classList.toggle('hide', k !== id));
-  const NAMES = { halloween: '萬聖節', pride: '彩虹驕傲' };
+  const NAMES = { christmas: '聖誕節', halloween: '萬聖節', pride: '彩虹驕傲' };
+  // 沒設定過的主題預設開啟，只有明確關閉（false）才隱藏，與前台一致
+  const norm = v => ({ christmas: v?.christmas !== false, halloween: v?.halloween !== false, pride: v?.pride !== false });
 
   let session = null;
   try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch {}
@@ -139,7 +150,7 @@
     return session.idToken;
   }
 
-  let cfg = { halloween: false, pride: false };
+  let cfg = norm(null);
   function render() {
     document.querySelectorAll('.switch').forEach(b => {
       const on = !!cfg[b.dataset.key];
@@ -153,7 +164,7 @@
     try {
       const r = await fetch(DB + CFG_PATH + '.json', { cache: 'no-store' });
       const v = r.ok ? await r.json() : null;
-      cfg = { halloween: !!v?.halloween, pride: !!v?.pride };
+      cfg = norm(v);
       render();
     } catch { $('#panelMsg').textContent = '讀取設定失敗，請檢查網路後重新整理'; }
   }
