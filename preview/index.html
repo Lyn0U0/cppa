@@ -2004,9 +2004,9 @@
   /* ================= 小卡（Layer 5：長方形專業標籤牌）與空間背景 ================= */
   const CARD_TONES = [{ id: 'white', n: '純白', c: '#FFFFFF' }, { id: 'stone', n: '石灰', c: '#E8E8E2' }, { id: 'sage', n: '鼠尾草', c: '#DCE5D2' }];
   const CARD_STYLES = {
-    label: { name: '植物學名標籤', short: '學名標籤', en: 'Specimen Label', w: 124, h: 70, def: [198, 376], tilt: -3.5, box: [8, 19, 116, 64], lines: 3 },
+    label: { name: '植物學名標籤', short: '學名標籤', en: 'Specimen Label', w: 124, h: 70, def: [214, 380], tilt: -3.5, box: [8, 19, 116, 64], lines: 3 },
     // def＝木棒底端（藏在前包裝紙後面）的位置；rot＝往右斜插的角度
-    stake: { name: '插地標籤牌', short: '插地標籤', en: 'Plant Stake', w: 96, h: 70, stake: 104, def: [196, 300], rot: 15, tucked: true, box: [7, 17, 89, 65], lines: 2 },
+    stake: { name: '插地標籤牌', short: '插地標籤', en: 'Plant Stake', w: 96, h: 70, stake: 104, def: [262, 338], rot: 21, tucked: true, box: [7, 17, 89, 65], lines: 2 },
     hang: { name: '吊掛標籤牌', short: '吊掛標籤', en: 'Hang Tag', w: 72, h: 108, def: [222, 352], tilt: 4, box: [8, 27, 64, 101], lines: 5, hole: [36, 11] },
     none: { name: '隱藏小卡', short: '隱藏小卡', en: 'None' },
   };
@@ -2055,7 +2055,7 @@
     if (c.style === 'none') { $('#layerCard').innerHTML = ''; return; }
     const st = CARD_STYLES[c.style];
     $('#layerCard').innerHTML =
-      `<svg viewBox="0 0 360 480" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><path id="cardString" fill="none" stroke="${INK}" stroke-width="1"/></svg>` +
+      `<svg viewBox="0 0 360 480" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><path id="cardString" fill="none" stroke="#8A7B70" stroke-width=".8" stroke-linecap="round"/></svg>` +
       `<div class="card-el" id="cardEl" title="拖曳移動・點一下編輯文字" style="width:${st.w}px;height:${st.h + (st.stake || 0)}px">${cardInner(c)}</div>`;
     positionCard();
   }
@@ -3069,25 +3069,20 @@
   function generateLucky(th) {
     state.flowers = []; state.sel = null; state.focus = null; popIds = new Map();
     let order = 0;
-    const R = (lo, hi) => lo + Math.random() * (hi - lo);
-    const side = () => (Math.random() < .5 ? -1 : 1);
-    const place = (type, ci, rot, depth, v) => {
-      const f = anchor({ id: 'f' + uidN++, type, color: ci, rot, depth, kx: R(-4, 4), flip: Math.random() < .5, ...newInstance(type, v), manual: true }); // 幸運花束是設計好的構圖：之後加花不打亂
-      const at = state.flowers.findIndex(g => rankOf(g) > RANK[MAT[type].slot]);
-      if (at < 0) state.flowers.push(f); else state.flowers.splice(at, 0, f);
-      popIds.set(f.id, order++ * 75);
-      return f;
+    // 這裡只決定「用哪些花材、什麼顏色、幾枝」；位置交給構圖引擎（同一套自然群聚規則，之後加花也能自然融入）
+    const place = (type, ci, v) => {
+      const f = { id: 'f' + uidN++, type, color: ci, rot: 0, depth: 0, ...newInstance(type, v) };
+      state.flowers.push(f); popIds.set(f.id, order++ * 75);
     };
     // 顏色一律只從主題色票挑（柔和粉白系／暖大地系…），不會配出互斥的高彩度色
     const colorFor = (type, names) => { const m = MAT[type], want = pick(names || [m.colors[0].n]); return Math.max(0, m.colors.findIndex(c => c.n === want)); };
 
-    // 底層｜葉材與長枝條 2~3 支：分開插在左右兩側外緣，外傾 25°~40°，撐開寬度與空氣感
-    const fol = shuffleArr([...th.foliage]), s0 = side();
-    place(fol[0], 0, s0 * R(26, 38), R(-24, -10));
-    place(fol[1] || fol[0], 0, -s0 * R(26, 38), R(-24, -10));
-    if (Math.random() < .55) place(pick(fol), 0, pick([-1, 1]) * R(6, 14), R(-30, -20)); // 後方中央一支長枝，拉出高度
+    // 葉材 2~3 支：撐開寬度與空氣感
+    const fol = shuffleArr([...th.foliage]);
+    place(fol[0], 0); place(fol[1] || fol[0], 0);
+    if (Math.random() < .55) place(pick(fol), 0);
 
-    // 中核心｜主花 3~4 朵：中間最高且盛開，兩側較低、外傾，前後遮擋、高低錯落
+    // 主花 3~4 朵：第一朵盛開當焦點
     const mk = shuffleArr(Object.keys(th.mains));
     let types = th.rainbow ? mk : Array.from({ length: rint(3, 4) }, (_, i) => mk[i % mk.length] && (i < 2 || Math.random() < .6) ? mk[i % mk.length] : mk[0]);
     if (th.seasonal) {
@@ -3095,25 +3090,14 @@
       types[Math.random() < .5 ? 0 : 1] = sp;
       if (sp === 'pinecone') th = { ...th, fillers: { ...th.fillers, berries: ['紅棕果實'], cotton: ['原色'] } };
     }
-    const s1 = side();
-    const mains = types.map((t, i) => {
-      if (i === 0) return { t, rot: R(-4, 4), depth: R(-30, -20), v: 'full' };            // 焦點：最高、最正
-      const sd = i % 2 ? s1 : -s1, out = i <= 2 ? R(13, 20) : R(21, 27);                 // 兩側：外傾、較低
-      return { t, rot: sd * out, depth: i <= 2 ? R(-10, 4) : R(2, 14) };
-    });
-    // 越高的放越後面，較低的擋在前方 → 自然的前後遮擋
-    mains.sort((a, b) => a.depth - b.depth).forEach(m => place(m.t, colorFor(m.t, th.mains[m.t]), m.rot, m.depth, m.v));
+    types.forEach((t, i) => place(t, colorFor(t, th.mains[t]), i === 0 ? 'full' : undefined));
 
-    // 上層／縫隙｜配花 2~4 支：點綴在主花之間的空隙與外緣，比相鄰主花略高，做出蓬鬆感
-    const angles = mains.map(m => m.rot).sort((a, b) => a - b), gaps = [];
-    for (let i = 1; i < angles.length; i++) if (angles[i] - angles[i - 1] > 8) gaps.push((angles[i] + angles[i - 1]) / 2);
-    gaps.push(angles[0] - R(7, 11), angles[angles.length - 1] + R(7, 11));
+    // 配花 2~4 支（彩虹特調：綠、藍、彩虹滿天星都要插到）
     const fk = shuffleArr(Object.keys(th.fillers));
-    while (th.rainbow && gaps.length < fk.length) gaps.push(pick([-1, 1]) * R(4, 30)); // 彩虹特調：綠、藍、彩虹滿天星都要插到
-    shuffleArr(gaps).slice(0, th.rainbow ? fk.length : rint(2, 4)).forEach((a, i) => {
-      const t = fk[i % fk.length];
-      place(t, colorFor(t, th.fillers[t]), clamp(a + R(-3, 3), -33, 33), R(-32, -16));
-    });
+    for (let i = 0, n = th.rainbow ? fk.length : rint(2, 4); i < n; i++) { const t = fk[i % fk.length]; place(t, colorFor(t, th.fillers[t])); }
+
+    state.layoutSeed = (Math.random() * 1e9) | 0;
+    COMPOSE.compose(state.flowers, state.layout, state.layoutSeed).forEach(anchor);
     // 三明治包裝
     const [outer, outerColor] = pick(th.outer), [tissue, tissueColor] = pick(th.tissue), [tie, tieColor] = pick(th.tie);
     state.wrap = { outer, outerColor, tissue, tissueColor, tie, tieColor };
