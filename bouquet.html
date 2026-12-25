@@ -77,6 +77,9 @@
   .lucky-menu.hide { display: none; }
   .lucky-menu button { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 999px; font-size: 16px; line-height: 1; color: #4A403A; border: 1.5px solid #E4DED2; background: #FFFCF7; }
   .lucky-menu button:active { transform: scale(.96); }
+  .xmas-tab { background: #FBEDEC; color: #8E2A31; border-color: #E2A9AC !important; }
+  .xmas-tab.on { background: #A8323A; color: #fff; border-color: #A8323A !important; box-shadow: inset 0 -2px 0 #2F5240; }
+  .lucky-menu .lm-christmas { background: #FBEDEC; border-color: #D98C90; }
   .lucky-menu .lm-halloween { background: #FFF1E4; border-color: #E8B48A; color: #A8501E; }
   .lucky-menu .lm-pride { color: #5B4A8A; border-color: transparent; background-image: linear-gradient(#fff, #fff), linear-gradient(90deg, #E46A6A, #F09A55, #F2CF55, #74B874, #5F92D8, #9C72C8); background-origin: border-box; background-clip: padding-box, border-box; }
   /* 頁尾：粉專導流 */
@@ -263,6 +266,10 @@
     <linearGradient id="rbRing" x1="0" y1="0" x2="1" y2="0"><stop offset="0.000" stop-color="#E46A6A"/><stop offset="0.200" stop-color="#F09A55"/><stop offset="0.400" stop-color="#F2CF55"/><stop offset="0.600" stop-color="#74B874"/><stop offset="0.800" stop-color="#5F92D8"/><stop offset="1.000" stop-color="#9C72C8"/></linearGradient>
     <linearGradient id="transStripes" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0000" stop-color="#7FC4EA" stop-opacity="1"/><stop offset="0.2000" stop-color="#7FC4EA" stop-opacity="1"/><stop offset="0.2000" stop-color="#F2B6C6" stop-opacity="1"/><stop offset="0.4000" stop-color="#F2B6C6" stop-opacity="1"/><stop offset="0.4000" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="0.6000" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="0.6000" stop-color="#F2B6C6" stop-opacity="1"/><stop offset="0.8000" stop-color="#F2B6C6" stop-opacity="1"/><stop offset="0.8000" stop-color="#7FC4EA" stop-opacity="1"/><stop offset="1.0000" stop-color="#7FC4EA" stop-opacity="1"/></linearGradient>
     <linearGradient id="transStripesDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0000" stop-color="#72accc" stop-opacity="1"/><stop offset="0.2000" stop-color="#72accc" stop-opacity="1"/><stop offset="0.2000" stop-color="#d4a0ad" stop-opacity="1"/><stop offset="0.4000" stop-color="#d4a0ad" stop-opacity="1"/><stop offset="0.4000" stop-color="#dfdede" stop-opacity="1"/><stop offset="0.6000" stop-color="#dfdede" stop-opacity="1"/><stop offset="0.6000" stop-color="#d4a0ad" stop-opacity="1"/><stop offset="0.8000" stop-color="#d4a0ad" stop-opacity="1"/><stop offset="0.8000" stop-color="#72accc" stop-opacity="1"/><stop offset="1.0000" stop-color="#72accc" stop-opacity="1"/></linearGradient>
+    <!-- 🎄 聖誕格紋紙／緞帶（紅底墨綠格＋金線） -->
+    <pattern id="xmasPlaid" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><rect width="24" height="24" fill="#B8383E"/><rect y="8" width="24" height="7" fill="#2F5240" opacity=".55"/><rect x="8" width="7" height="24" fill="#2F5240" opacity=".55"/><path d="M0 11.5 H24 M11.5 0 V24" stroke="#1F3A2C" stroke-width="1" opacity=".7"/><path d="M0 3 H24 M3 0 V24" stroke="#F6E7C1" stroke-width=".6" opacity=".55"/></pattern>
+    <pattern id="xmasPlaidDark" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><rect width="24" height="24" fill="#962C33"/><rect y="8" width="24" height="7" fill="#25402F" opacity=".55"/><rect x="8" width="7" height="24" fill="#25402F" opacity=".55"/><path d="M0 11.5 H24 M11.5 0 V24" stroke="#172C21" stroke-width="1" opacity=".7"/><path d="M0 3 H24 M3 0 V24" stroke="#F6E7C1" stroke-width=".6" opacity=".55"/></pattern>
+    <pattern id="xmasPlaidLight" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><rect width="24" height="24" fill="#CC5A5F"/><rect y="8" width="24" height="7" fill="#4C7059" opacity=".55"/><rect x="8" width="7" height="24" fill="#4C7059" opacity=".55"/><path d="M0 11.5 H24 M11.5 0 V24" stroke="#2F5240" stroke-width="1" opacity=".7"/><path d="M0 3 H24 M3 0 V24" stroke="#F6E7C1" stroke-width=".6" opacity=".55"/></pattern>
     <!-- 英文報紙段落 -->
     <pattern id="news" width="64" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-6)">
       <path d="M2 3 H19 M22 3 H30 M33 3 H48 M51 3 H62 M2 7 H11 M14 7 H32 M35 7 H43 M46 7 H62" stroke="#4A403A" stroke-opacity=".3" stroke-width="1.1" stroke-linecap="round" />
@@ -406,28 +413,31 @@
 (async () => {
   /* ---------- 限時主題開關（由 /admin 後台控制） ----------
      開關存在 Firebase Realtime Database 的 config/festivals，所有訪客共用。
+     沒設定過（或讀不到）的主題預設開啟；只有後台明確關閉（false）才隱藏。
      先用上次讀到的快取立即顯示；背景讀到新設定且使用者還沒開始包花時重新載入一次。
-     第一次造訪沒有快取時最多等 1.5 秒，讀不到就視為全部關閉。 */
+     第一次造訪沒有快取時最多等 1.5 秒。 */
   const FEST_CFG = await (() => {
     const URL_CFG = 'https://happybouquet-b640e-default-rtdb.firebaseio.com/config/festivals.json';
-    const KEY = 'bouquet.festivals', OFF = { halloween: false, pride: false };
+    const KEY = 'bouquet.festivals', DEF = { christmas: true, halloween: true, pride: true };
+    const norm = v => ({ christmas: v?.christmas !== false, halloween: v?.halloween !== false, pride: v?.pride !== false });
+    const same = (a, b) => a.christmas === b.christmas && a.halloween === b.halloween && a.pride === b.pride;
     let cached = null;
     try { cached = JSON.parse(localStorage.getItem(KEY)); } catch {}
     const remote = fetch(URL_CFG, { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(v => {
-      const c = { halloween: !!v?.halloween, pride: !!v?.pride };
+      const c = norm(v);
       try { localStorage.setItem(KEY, JSON.stringify(c)); } catch {}
       return c;
     });
     if (cached && typeof cached === 'object') {
       remote.then(c => {
-        if (c.halloween === !!cached.halloween && c.pride === !!cached.pride) return;
+        if (same(c, norm(cached))) return;
         let busy = true; try { busy = state.flowers.length > 0 || state.finished; } catch {}
         let once = false; try { once = sessionStorage.getItem('bouquet.festReload') === '1'; sessionStorage.setItem('bouquet.festReload', '1'); } catch {}
         if (!busy && !once) location.reload();
       }).catch(() => {});
-      return Promise.resolve({ halloween: !!cached.halloween, pride: !!cached.pride });
+      return Promise.resolve(norm(cached));
     }
-    return Promise.race([remote, new Promise(r => setTimeout(() => r(OFF), 1500))]).catch(() => OFF);
+    return Promise.race([remote, new Promise(r => setTimeout(() => r(DEF), 1500))]).catch(() => DEF);
   })();
 
   /* ================= 繪圖工具（極簡植物圖鑑：1px #555 線條＋平面色塊，無漸層） ================= */
@@ -634,16 +644,33 @@
         [125, 235, 180].map(a => { const r = a * Math.PI / 180; return line(`M${f1(60 + 4 * Math.sin(r))} ${f1(62 - 4 * Math.cos(r))} L${f1(60 + 15 * Math.sin(r))} ${f1(62 - 15 * Math.cos(r))}`).replace('stroke="' + INK + '"', 'stroke="#E9B53E"').replace('stroke-width="1"', 'stroke-width="2.4"'); }).join('') +
         [-32, 32, 0].map(a => petal(60, 62, a, 0, 'cup', 32, 9, soft(c.l, c.p), .7)).join('') },
   };
-  // 🎃 萬聖節／🏳️‍🌈 彩虹驕傲：由後台開關決定；網址加 ?halloween、?pride 可在關閉時預覽
-  const HALLOWEEN = FEST_CFG.halloween || /[?&]halloween\b/.test(location.search);
-  const PRIDE = FEST_CFG.pride || /[?&]pride\b/.test(location.search);
-  const FESTIVALS = [...(HALLOWEEN ? ['halloween'] : []), ...(PRIDE ? ['pride'] : [])];
-  const FEST_INFO = { pride: { emoji: '🏳️‍🌈', tab: 'pride', lucky: '🏳️‍🌈 彩虹幸運花束', mat: 'prRose' }, halloween: { emoji: '🎃', tab: 'halloween', lucky: '🎃 萬聖幸運花束', mat: 'darkrose' } };
+  // 節慶主題：後台開關決定是否顯示；網址加 ?christmas、?halloween、?pride 可在關閉時預覽
+  // 進行中的活動（current）有專屬分頁、包裝色、場景與幸運主題；已過的活動（past）收進「已過的活動」分頁，只留限定花材與貼紙
+  const FEST_ON = f => FEST_CFG[f] || new RegExp(`[?&]${f}\\b`).test(location.search);
+  const CURRENT_FESTS = ['christmas'], PAST_FESTS_ALL = ['halloween', 'pride'];
+  const FESTIVALS = CURRENT_FESTS.filter(FEST_ON), PAST_FESTS = PAST_FESTS_ALL.filter(FEST_ON);
+  const CHRISTMAS = FESTIVALS.includes('christmas'), HALLOWEEN = FESTIVALS.includes('halloween'), PRIDE = FESTIVALS.includes('pride');
+  const FEST_INFO = {
+    christmas: { emoji: '🎄', tab: 'christmas', lucky: '🎄 聖誕幸運花束', mat: 'poinsettia', title: '🎄 聖誕節', when: '12 月' },
+    halloween: { emoji: '🎃', tab: 'halloween', lucky: '🎃 萬聖幸運花束', mat: 'darkrose', title: '🎃 萬聖節', when: '2026 · 10 月' },
+    pride: { emoji: '🏳️‍🌈', tab: 'pride', lucky: '🏳️‍🌈 彩虹幸運花束', mat: 'prRose', title: '🏳️‍🌈 彩虹驕傲', when: '2026 · 10 月' },
+  };
   // 彩虹限定主花：紅玫瑰、橘向日葵、黃鬱金香、紫繡球（沿用原花型，含盛開／半開／花苞）
   HEADS.prRose = HEADS.rose; HEADS.prSunflower = HEADS.sunflower; HEADS.prTulip = HEADS.tulip; HEADS.prHydrangea = HEADS.hydrangea;
   // 萬聖限定主花：沿用玫瑰／鬱金香的花型（含盛開、半開、花苞）
   HEADS.darkrose = HEADS.rose;
   HEADS.hwtulip = HEADS.tulip;
+  // 🎄 聖誕限定主花：冬日玫瑰沿用玫瑰花型；聖誕紅是新的花頭（兩層尖苞片＋中央黃綠小花）
+  HEADS.xmasRose = HEADS.rose;
+  HEADS.poinsettia = { cx: 60, cy: 58, base: 88, top: 18, bud: 'green',
+    body: () => pair(210, 38, 11, 54, '#6F8F63') + pair(160, 28, 8.5, 46, LEAF),
+    head: c => {
+      const back = [0, 60, 120, 180, 240, 300].map(a => petal(60, 58, a + 30, 4, 'point', 38, 11, soft(c.p, c.d), .7)).join('');
+      const front = [0, 72, 144, 216, 288].map(a => petal(60, 58, a, 3, 'point', 29, 8.5, soft(c.l, c.p), .65)).join('');
+      const inner = [36, 108, 180, 252, 324].map(a => petal(60, 58, a, 2, 'point', 17, 5.2, c.l)).join('');
+      const eyes = [[0, 0], [-4.2, -2], [4.2, -2], [-2.6, 3.6], [2.6, 3.6], [0, -4.6]].map(([dx, dy], i) => C(60 + dx, 58 + dy, 2.1, i % 2 ? '#C9B23C' : '#8FA54B') + dot(60 + dx - .5, 58 + dy - .6, .6, '#F4E79A')).join('');
+      return back + front + inner + eyes;
+    } };
   const VARIANTS = { full: '盛開', semi: '半開', bud: '花苞' };
   const budArt = (h, c) => {
     const { cx, base: b } = h, front = petal(cx, b, -32, 0, 'point', 22, 5.6, LEAF) + petal(cx, b, 32, 0, 'point', 22, 5.6, LEAF);
@@ -716,6 +743,7 @@
   const BASE_SIZE = {
     prRose: .96, prSunflower: 1.06, prTulip: .96, prHydrangea: 1.04, prDianthus: .92, prStar: .9, rainbowBreath: .92,
     darkrose: .96, hwtulip: .96, ghostdaisy: .9, deadbranch: 1.04,
+    poinsettia: 1.04, xmasRose: .96, xmasHolly: .92, snowBerry: .9, firBranch: 1.06, mistletoe: .98,
     carnation: .92, lisianthus: .94, dahlia: 1.04, anemone: .9, calla: .98, cosmos: .9, oriental: 1.04, protea: 1.06, camellia: .92, iris: .98,
     lavender: .94, waxflower: .9, statice: .92, veronica: .94, forgetmenot: .86, solidago: .96, craspedia: .9, bunnytail: .88, snapdragon: .96, sweetpea: .9,
     ruscus: 1.04, pittosporum: 1.0, monstera: .98, ivy: 1.0, dustymiller: .94, pampas: 1.06, wheat: 1.0, hypericum: .9, lunaria: .96, pepperberry: 1.0,
@@ -769,6 +797,38 @@
       const berries = (x, y) => [[0, 0], [-6, 4], [6, 3], [-2, -6], [5, -5], [1, 7]].map(([dx, dy]) => C(x + dx, y + dy, 3.6, c.p) + dot(x + dx - 1.1, y + dy - 1.2, .9, '#FFFFFF')).join('');
       return branch(A, 2.2) + branch(B, 2.2) + branch(M, 1.8) + twigs(A) + twigs(B) + twigs(M) +
         berries(28, 62) + berries(94, 72) + berries(58, 36) + berries(...bz(B, .62)) + C(...bz(A, .55), 3.2, c.d);
+    },
+    // 🎄 冷杉枝：主枝＋兩側細枝，沿枝條排滿短針葉，末端掛一顆小松果
+    firBranch: c => {
+      const M = [[60, 298], [59, 220], [62, 130], [60, 28]], L = [[60, 236], [50, 190], [36, 150], [24, 92]], R = [[60, 214], [70, 170], [84, 128], [94, 70]];
+      const needles = (P, t0, n, len) => along(P, t0, .98, n, (x, y, a, i, k) => {
+        const l = len * (1 - k * .45), r1 = (a - 58) * Math.PI / 180, r2 = (a + 58) * Math.PI / 180;
+        return `<path d="M${f1(x)} ${f1(y)} l ${f1(Math.sin(r1) * l)} ${f1(-Math.cos(r1) * l)} M${f1(x)} ${f1(y)} l ${f1(Math.sin(r2) * l)} ${f1(-Math.cos(r2) * l)}" stroke="${i % 3 ? c.p : c.d}" stroke-width="2.4" stroke-linecap="round"/>`;
+      });
+      const cone = (x, y) => `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="4.6" ry="7" fill="#9A7A58" ${S}/>` + line(`M${f1(x - 3.4)} ${f1(y - 2)} Q ${f1(x)} ${f1(y)} ${f1(x + 3.4)} ${f1(y - 2)} M${f1(x - 3.6)} ${f1(y + 2.4)} Q ${f1(x)} ${f1(y + 4.4)} ${f1(x + 3.6)} ${f1(y + 2.4)}`, .6);
+      return twig(M) + twig(L) + twig(R) + needles(L, .1, 16, 13) + needles(R, .1, 16, 13) + needles(M, .3, 26, 15) +
+        line(bzPath(M), .5) + cone(...bz(R, .5).map((v, i) => v + (i ? 9 : 3)));
+    },
+    // 🎄 槲寄生：分岔細枝上成對的橢圓葉，枝節處掛著珍珠白小漿果
+    mistletoe: c => {
+      const A = [[60, 298], [58, 230], [44, 170], [34, 110]], B = [[60, 298], [62, 226], [78, 166], [86, 104]], M = [[60, 250], [60, 190], [58, 130], [60, 70]];
+      const leaves = (P, n) => along(P, .3, .95, n, (x, y, a, i) => lens(x, y, 24 - i * 1.5, 5.6, a + (i % 2 ? 42 : -42), i % 2 ? c.p : c.d));
+      const pearls = (x, y) => [[0, 0], [-4.6, 2], [4.4, 2.4], [0, 4.6]].map(([dx, dy]) => C(x + dx, y + dy, 3, '#FBF8F0') + dot(x + dx - .9, y + dy - 1, .8, '#FFFFFF')).join('');
+      return twig(A) + twig(B) + twig(M) + leaves(A, 4) + leaves(B, 4) + leaves(M, 4) + pearls(...bz(A, .62)) + pearls(...bz(B, .6)) + pearls(...bz(M, .8)) + pearls(...bz(M, .4));
+    },
+    // 🎄 冬青紅果：鋸齒葉三片一組，中間一簇亮紅漿果
+    xmasHolly: c => {
+      const berry = (x, y) => [[0, 0], [-5, 3], [5, 3], [0, -5]].map(([dx, dy]) => C(x + dx, y + dy, 3.8, c.p) + dot(x + dx - 1.2, y + dy - 1.2, 1, '#FFFFFF')).join('');
+      const tuft = (x, y, s) => holly(x, y, 30 * s, 8.5 * s, -58, '#5E7F57') + holly(x, y, 30 * s, 8.5 * s, 58, '#6E8F63') + holly(x, y, 26 * s, 7.5 * s, 0, '#7D9A70') + berry(x, y - 2);
+      return line('M60 298 C 60 230, 60 190, 60 120') + line('M60 168 C 52 150, 44 136, 38 118') + line('M60 156 C 68 140, 78 128, 84 110') +
+        tuft(38, 116, .82) + tuft(84, 108, .82) + tuft(60, 92, 1);
+    },
+    // 🎄 雪果：細枝末端成串的雪白圓果
+    snowBerry: c => {
+      const tips = [[60, 44], [36, 70], [86, 66], [44, 106], [78, 100]];
+      const bunch = (x, y) => [[0, 0], [-5.4, 3.4], [5.4, 3], [-1.6, 7.4], [3, -5]].map(([dx, dy]) => C(x + dx, y + dy, 4.2, soft('#FFFFFF', c.p)) + dot(x + dx - 1.3, y + dy - 1.5, 1.1, '#FFFFFF')).join('');
+      return line('M60 298 C 60 230, 60 190, 60 140') + tips.map(([x, y]) => line(`M60 140 Q ${f1((60 + x) / 2)} ${f1((140 + y) / 2 + 10)} ${x} ${y}`)).join('') +
+        pair(220, 26, 6.5, 50, LEAF2) + pair(186, 20, 5, 44) + tips.map(([x, y]) => bunch(x, y)).join('');
     },
     pinecone: () => {
       let s = STEM(82) + holly(60, 112, 32, 9, -64, '#6F8A68') + holly(60, 112, 32, 9, 64, '#7D9774') +
@@ -1113,6 +1173,19 @@
       colors: [{ n: '幽靈白', p: '#F4F2F8', c: '#4A4458' }, { n: '月光灰紫', p: '#DCD6E8', c: '#3E3A48' }] },
     deadbranch: { name: '枯枝與萬聖漿果', en: 'Twig & Berries', tab: 'halloween', slot: 'foliage', seasonal: '🎃 萬聖限定', meaning: '夜色中的奇妙驚喜', h: 300, thumb: '14 20 92 150',
       colors: [{ n: '黑漿果', p: '#2E2633', d: '#1A1520' }, { n: '南瓜橘漿果', p: '#E07B39', d: '#B35A22' }] },
+    // ---------- 🎄 聖誕節限定花材 ----------
+    poinsettia: { name: '聖誕紅', en: 'Poinsettia', tab: 'christmas', slot: 'main', seasonal: '🎄 聖誕限定', meaning: '祝福與溫暖的團圓', h: 282, thumb: '8 4 104 108',
+      colors: [{ n: '絲絨紅', p: '#C23A3F', d: '#962A31', l: '#DE6C6C' }, { n: '雪白', p: '#F5F1E8', d: '#DCD3C1', l: '#FFFFFF' }, { n: '香檳粉', p: '#EDBDB4', d: '#D29A90', l: '#F7DCD5' }] },
+    xmasRose: { name: '冬日玫瑰', en: 'Winter Rose', tab: 'christmas', slot: 'main', seasonal: '🎄 聖誕限定', meaning: '冬夜裡最真摯的愛', h: 278, thumb: '12 6 96 104',
+      colors: [{ n: '絲絨紅', p: '#B5323C', d: '#86222C', l: '#D8656B' }, { n: '雪白', p: '#F6F2EA', d: '#DDD5C6', l: '#FFFFFF' }] },
+    xmasHolly: { name: '冬青紅果', en: 'Holly & Berries', tab: 'christmas', slot: 'filler', seasonal: '🎄 聖誕限定', meaning: '平安與好運守護', h: 266, thumb: '12 70 96 76',
+      colors: [{ n: '聖誕紅果', p: '#D2353B' }, { n: '金色果', p: '#D9B04C' }] },
+    snowBerry: { name: '雪果', en: 'Snowberry', tab: 'christmas', slot: 'filler', seasonal: '🎄 聖誕限定', meaning: '純淨的冬日祈願', h: 262, thumb: '18 28 84 96',
+      colors: [{ n: '雪白', p: '#EDEAE4' }, { n: '莓粉', p: '#EEC6CC' }] },
+    firBranch: { name: '冷杉枝', en: 'Fir Branch', tab: 'christmas', slot: 'foliage', seasonal: '🎄 聖誕限定', meaning: '常綠的希望與長久', h: 300, thumb: '8 16 104 160',
+      colors: [{ n: '冷杉綠', p: '#3F6B4F', d: '#2C4D39' }, { n: '霧銀藍', p: '#7F9CA0', d: '#5E7A7F' }] },
+    mistletoe: { name: '槲寄生', en: 'Mistletoe', tab: 'christmas', slot: 'foliage', seasonal: '🎄 聖誕限定', meaning: '在它下面相遇就要親吻', h: 284, thumb: '16 50 88 120',
+      colors: [{ n: '橄欖綠', p: '#9DAF6E', d: '#7C8F52' }] },
     pepperberry: { name: '胡椒果', en: 'Pepperberry', tab: 'foliage', slot: 'foliage', meaning: '熱情與好運', h: 292, thumb: '24 30 72 150',
       colors: [{ n: '粉紅', p: '#E9A1AE', d: '#C97A8A' }, { n: '酒紅', p: '#A6434F', d: '#7E2F3B' }] },
   };
@@ -1124,11 +1197,11 @@
     { id: 'main', label: '主花', count: '16+2' }, { id: 'filler', label: '配花', count: '15' },
     { id: 'foliage', label: '葉材與果實', count: '14' }, { id: 'wrap', label: '包裝與緞帶' }, { id: 'card', label: '標籤與背景' },
   ];
-  TABS.unshift(...[
-    ...(HALLOWEEN ? [{ id: 'halloween', label: '🎃 萬聖節限定', count: '限時', fest: 'halloween' }] : []),
-    ...(PRIDE ? [{ id: 'pride', label: '🏳️‍🌈 彩虹驕傲限定', count: '限時', fest: 'pride' }] : []),
-  ]);
-  const FLOWER_TABS = ['pride', 'halloween', 'main', 'filler', 'foliage'];
+  // 進行中的活動放最前面；已過的活動收在最後一個「已過的活動」分頁
+  const FEST_TAB_LABEL = { christmas: '🎄 聖誕節限定', halloween: '🎃 萬聖節限定', pride: '🏳️‍🌈 彩虹驕傲限定' };
+  TABS.unshift(...FESTIVALS.map(f => ({ id: f, label: FEST_TAB_LABEL[f], count: '限時', fest: f })));
+  if (PAST_FESTS.length) TABS.push({ id: 'past', label: '🕰 已過的活動', count: PAST_FESTS.length });
+  const FLOWER_TABS = ['christmas', 'pride', 'halloween', 'main', 'filler', 'foliage'];
 
   // 智慧落點：對齊收腰支點的扇形槽位（角度 / 縮放）
   // 支點 = 收腰綁點：所有花莖都穿過綁結，旋轉時以綁點為圓心擺動；
@@ -1151,7 +1224,7 @@
     flowers: [], sel: null, mode3d: false, fortune: null, focus: null, activeMat: 'rose', tab: 'main', wrapSub: 'outer', finished: false,
     wrap: { outer: 'korean', outerColor: 'oat', tissue: 'tissue', tissueColor: 'white', tie: 'long', tieColor: 'cream' },
     card: { style: 'label', tone: 'white', to: '親愛的你', msg: '願你被世界溫柔以待', sign: '想你的人', x: 196, y: 372 },
-    cardSub: 'style', scene: 'paper', decos: [], selDeco: null, festival: FESTIVALS[0] || null,
+    cardSub: 'style', scene: 'paper', decos: [], selDeco: null, festival: FESTIVALS[0] || null, pastSub: null,
     curColor: Object.fromEntries(Object.keys(MAT).map(k => [k, 0])),
   };
   let uidN = 1, lastAdded = null, scale = 1, drag = null;
@@ -1191,6 +1264,12 @@
     { id: 'forest', n: '森林墨綠', c: '#3F5B4A' }, { id: 'caramel', n: '焦糖棕', c: '#A86F3E' }, { id: 'rose', n: '乾燥玫瑰粉', c: '#C99293' },
   ];
   if (HALLOWEEN) { OUTER_COLORS.push(...HW_COLORS); TIE_COLORS.push(...HW_COLORS); }
+  // 🎄 聖誕限定：絲絨紅、冷杉綠、紅綠格紋（格紋用 grad 指到共用 pattern）
+  const XMAS_PLAID_SW = 'repeating-linear-gradient(0deg, transparent 0 5px, rgba(47,82,64,.6) 5px 9px), repeating-linear-gradient(90deg, #B8383E 0 5px, #6E3A35 5px 9px)';
+  if (CHRISTMAS) {
+    OUTER_COLORS.push({ id: 'xmasred', n: '🎄 聖誕絲絨紅', c: '#A8323A' }, { id: 'firgreen', n: '🎄 冷杉墨綠', c: '#2F5240' }, { id: 'xmasplaid', n: '🎄 紅綠格紋紙', c: '#B8383E', grad: 'xmasPlaid', sw: XMAS_PLAID_SW });
+    TIE_COLORS.push({ id: 'xmasred', n: '🎄 絲絨紅', c: '#9E2A33' }, { id: 'xmasplaid', n: '🎄 格紋緞帶', c: '#B8383E', grad: 'xmasPlaid', sw: XMAS_PLAID_SW });
+  }
   // 🏳️‍🌈 彩虹限定：漸層／條紋色票用 grad 指到共用漸層，sw 是色票圓點的顯示樣式
   const RB_SW = 'linear-gradient(135deg, #E46A6A, #F09A55, #F2CF55, #74B874, #5F92D8, #9C72C8)';
   if (PRIDE) {
@@ -1648,6 +1727,43 @@
     cardLove: { name: 'Love is Love 小插卡', card: true, w: 128, h: 82, svg: () => rbCard('Love is Love.', '願你被世界溫柔相待') },
     cardShine: { name: '攜手同行 小插卡', card: true, w: 128, h: 82, svg: () => rbCard('攜手同行，光芒萬丈', 'Walk together, shine bright', true) },
   });
+  // 🎄 聖誕貼紙與小插卡
+  const snowflake = (cx, cy, r, col, w) => [0, 60, 120].map(a => { const t = a * Math.PI / 180, dx = r * Math.sin(t), dy = r * Math.cos(t);
+    return `M${f1(cx - dx)} ${f1(cy - dy)} L${f1(cx + dx)} ${f1(cy + dy)}`; }).join(' ') + [0, 60, 120, 180, 240, 300].map(a => { const t = a * Math.PI / 180, bx = cx + r * .62 * Math.sin(t), by = cy - r * .62 * Math.cos(t);
+    return [-40, 40].map(o => { const u = (a + o) * Math.PI / 180; return ` M${f1(bx)} ${f1(by)} l ${f1(r * .3 * Math.sin(u))} ${f1(-r * .3 * Math.cos(u))}`; }).join(''); }).join('');
+  const xmasCard = (bg, edge, t1, t2, ink, sub) => `<svg viewBox="0 0 128 82">
+      <rect x="1" y="1" width="126" height="80" rx="5" fill="${bg}" ${DS}/><rect x="6" y="6" width="116" height="70" rx="3" fill="none" stroke="${edge}" stroke-width="1"/>
+      <g transform="translate(14 12)">${holly(0, 0, 14, 4.2, -60, '#4E7A56')}${holly(0, 0, 14, 4.2, 30, '#5E8A63')}<circle cx="0" cy="0" r="2.6" fill="#D2353B" ${DS}/></g>
+      <path d="M110 62 l 1 2.4 l 2.4 1 l -2.4 1 l -1 2.4 l -1 -2.4 l -2.4 -1 l 2.4 -1 Z" fill="${edge}"/>
+      <text x="64" y="38" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="14" fill="${ink}">${t1}</text>
+      <text x="64" y="56" text-anchor="middle" font-family="Inter, 'Noto Sans TC', 'PingFang TC', sans-serif" font-size="9" letter-spacing="1" fill="${sub}">${t2}</text></svg>`;
+  Object.assign(DECOS, {
+    xmasTree: { name: '聖誕樹', w: 50, h: 60, svg: () => `<svg viewBox="0 0 50 60">
+      <path d="M25 6 L 36 22 L 31 22 L 41 36 L 34 36 L 45 51 L 5 51 L 16 36 L 9 36 L 19 22 L 14 22 Z" fill="#3F6B4F" ${DS}/>
+      <rect x="21" y="51" width="8" height="7" rx="1" fill="#9A7A58" ${DS}/>
+      <path d="M16 30 Q 25 34, 33 28 M12 44 Q 25 49, 38 42" fill="none" stroke="#E2C27A" stroke-width="1.3" stroke-linecap="round"/>
+      <circle cx="20" cy="38" r="2.2" fill="#D2353B"/><circle cx="31" cy="35" r="2.2" fill="#F2C84B"/><circle cx="24" cy="25" r="2" fill="#F3E2B8"/><circle cx="34" cy="46" r="2.2" fill="#D2353B"/><circle cx="16" cy="47" r="2" fill="#F2C84B"/>
+      <path d="M25 1 L 26.6 4.6 L 30.4 5 L 27.5 7.5 L 28.3 11.3 L 25 9.3 L 21.7 11.3 L 22.5 7.5 L 19.6 5 L 23.4 4.6 Z" fill="#F2C84B" ${DS}/></svg>` },
+    xmasGift: { name: '禮物盒', w: 50, h: 50, svg: () => `<svg viewBox="0 0 54 54">
+      <rect x="7" y="22" width="40" height="28" rx="2" fill="#C23A3F" ${DS}/><rect x="4" y="15" width="46" height="9" rx="2" fill="#D24A4E" ${DS}/>
+      <rect x="23.5" y="15" width="7" height="35" fill="#E2C27A" ${DS}/>
+      <path d="M27 15 C 20 6, 11 8, 14 13 C 16 16, 23 15, 27 15 Z M27 15 C 34 6, 43 8, 40 13 C 38 16, 31 15, 27 15 Z" fill="#E2C27A" ${DS}/>
+      <path d="M11 26 L 11 46" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".5"/></svg>` },
+    xmasSnow: { name: '雪花', w: 48, h: 48, svg: () => `<svg viewBox="0 0 52 52">
+      <path d="${snowflake(26, 26, 22)}" fill="none" stroke="${DI}" stroke-width="4.2" stroke-linecap="round"/>
+      <path d="${snowflake(26, 26, 22)}" fill="none" stroke="#DCEBF2" stroke-width="2.4" stroke-linecap="round"/><circle cx="26" cy="26" r="3" fill="#FFFFFF" ${DS}/></svg>` },
+    xmasCandy: { name: '拐杖糖', w: 34, h: 56, svg: () => `<svg viewBox="0 0 36 60">
+      <path d="M12 56 L 12 18 C 12 6, 30 6, 30 18 L 30 22" fill="none" stroke="${DI}" stroke-width="9.4" stroke-linecap="round"/>
+      <path d="M12 56 L 12 18 C 12 6, 30 6, 30 18 L 30 22" fill="none" stroke="#FFFDF8" stroke-width="7" stroke-linecap="round"/>
+      <path d="M12 56 L 12 18 C 12 6, 30 6, 30 18 L 30 22" fill="none" stroke="#D2353B" stroke-width="7" stroke-dasharray="4 4.6" stroke-linecap="butt"/></svg>` },
+    xmasBell: { name: '聖誕鈴鐺', w: 52, h: 50, svg: () => `<svg viewBox="0 0 56 54">
+      <path d="M16 40 C 16 24, 18 14, 28 13 C 38 14, 40 24, 40 40 L 44 44 L 12 44 Z" fill="#E2B64C" ${DS}/><circle cx="28" cy="47" r="4" fill="#C9963A" ${DS}/>
+      <path d="M21 22 C 22 18, 24 16, 27 16" fill="none" stroke="#FFF1C4" stroke-width="2" stroke-linecap="round"/>
+      <path d="M28 13 C 22 4, 12 6, 16 11 M28 13 C 34 4, 44 6, 40 11" fill="none" stroke="#C23A3F" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="28" cy="12" r="3" fill="#C23A3F" ${DS}/></svg>` },
+    cardMerry: { name: 'Merry Christmas 小插卡', card: true, w: 128, h: 82, svg: () => xmasCard('#A8323A', '#E2C27A', 'Merry Christmas', '願你被溫暖與愛包圍', '#FBEFD6', '#F3D9A0') },
+    cardWarm: { name: '冬日暖暖 小插卡', card: true, w: 128, h: 82, svg: () => xmasCard('#F7F1E6', '#3F6B4F', 'Warm wishes', '今年冬天，有我陪你', DI, '#5E7F57') },
+  });
   // 節慶分頁的限定花材下方：同主題的裝飾貼紙與小插卡
   function decoSectionHTML(set) {
     const cell = k => `<button data-act="deco" data-val="${k}" class="deco-card flex flex-col items-center justify-center p-1.5" aria-label="加入${DECOS[k].name}">
@@ -1663,6 +1779,7 @@
         <div class="grid grid-cols-2 gap-1.5 mb-2">${set.cards.map(cell).join('')}</div></div>`;
   }
   const DECO_SETS = {
+    christmas: { title: '🎄 聖誕節', stickers: ['xmasTree', 'xmasGift', 'xmasSnow', 'xmasCandy', 'xmasBell'], cards: ['cardMerry', 'cardWarm'] },
     pride: { title: '🏳️‍🌈 彩虹驕傲', stickers: ['prideFlag', 'prideHeart', 'peace', 'slogan'], cards: ['cardLove', 'cardShine'] },
     halloween: { title: '🎃 萬聖節', stickers: ['ghost', 'pumpkin', 'bat', 'web', 'star'], cards: ['cardTreat', 'cardMagic'] },
   };
@@ -1745,7 +1862,20 @@
     // 花束上的淡淡彩虹光暈
     gobo: '<div style="background:linear-gradient(118deg, rgba(228,106,106,.16) 8%, rgba(240,154,85,.14) 22%, rgba(242,207,85,.14) 36%, rgba(116,184,116,.12) 50%, rgba(95,146,216,.13) 64%, rgba(156,114,200,.15) 78%, transparent 92%);mix-blend-mode:soft-light"></div>' +
       '<div style="background:radial-gradient(ellipse at 88% 6%, rgba(255,255,255,.55), transparent 45%)"></div>' };
-  const SCENE_ORDER = ['paper', 'grey', 'sun', 'wood', 'midnight', ...(HALLOWEEN ? ['halloween'] : []), ...(PRIDE ? ['pride'] : [])];
+  SCENES.christmas = { emoji: '🎄', name: '雪夜裡的聖誕窗邊', short: '🎄 聖誕雪夜', dark: true,
+    bg: 'radial-gradient(ellipse at 50% 110%, rgba(255,196,120,.38), transparent 56%), linear-gradient(180deg, #1C2B3A 0%, #22392F 60%, #2C3A2A 100%)',
+    decor: () => {
+      const R = rng(1225); let h = '';
+      // 飄雪
+      for (let i = 0; i < 34; i++) { const sz = f1(2 + R() * 3.4); h += `<span class="dotty" style="left:${f1(2 + R() * 96)}%;top:${f1(2 + R() * 92)}%;width:${sz}px;height:${sz}px;opacity:${f1(.35 + R() * .5)};background:#FFFFFF"></span>`; }
+      // 上緣一串暖色小燈
+      const bulbs = Array.from({ length: 11 }, (_, i) => { const x = 18 + i * 36.4, y = 22 + Math.sin(i * .9) * 6; return `<circle cx="${f1(x)}" cy="${f1(y)}" r="9" fill="${['#F6C66B', '#E86A5C', '#8FCB8B', '#F3E2B8'][i % 4]}" opacity=".22"/><circle cx="${f1(x)}" cy="${f1(y)}" r="3.2" fill="${['#F6C66B', '#E86A5C', '#8FCB8B', '#F3E2B8'][i % 4]}"/>`; }).join('');
+      const tree = (x, s, o) => `<svg viewBox="0 0 40 52" width="${s}" style="position:absolute;left:${x}%;bottom:4%;opacity:${o}"><path d="M20 2 L 32 20 L 26 20 L 36 34 L 28 34 L 38 48 L 2 48 L 12 34 L 4 34 L 14 20 L 8 20 Z" fill="#17261D"/><rect x="17.5" y="47" width="5" height="5" fill="#17261D"/></svg>`;
+      return h + `<svg viewBox="0 0 400 44" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:44px"><path d="M0 18 Q 50 34, 100 22 T 200 22 T 300 22 T 400 20" fill="none" stroke="#0F1A14" stroke-width="1.2" opacity=".7"/>${bulbs}</svg>` +
+        tree(4, 46, .7) + tree(14, 30, .55) + tree(84, 40, .65);
+    },
+    gobo: '<div style="background:radial-gradient(ellipse at 50% 96%, rgba(255,190,110,.2), transparent 58%);mix-blend-mode:screen"></div>' };
+  const SCENE_ORDER = ['paper', 'grey', 'sun', 'wood', 'midnight', ...(CHRISTMAS ? ['christmas'] : []), ...(HALLOWEEN ? ['halloween'] : []), ...(PRIDE ? ['pride'] : [])];
   const sceneDecor = sc => typeof sc.decor === 'function' ? sc.decor() : sc.decor;
   function renderScene() {
     const sc = SCENES[state.scene];
@@ -1819,7 +1949,9 @@
       // 點畫布上的花：工作台跳到該分類並顯示它的色票
       const m = MAT[get(id).type];
       state.activeMat = get(id).type;
-      if (FLOWER_TABS.includes(state.tab)) state.tab = m.tab;
+      if (FLOWER_TABS.includes(state.tab) || state.tab === 'past') {
+        if (PAST_FESTS.includes(m.tab)) { state.tab = 'past'; state.pastSub = m.tab; } else state.tab = m.tab;
+      }
       renderWorkspace();
     } else if (had) renderWorkspace();
   }
@@ -1846,23 +1978,29 @@
   /* ---------- 工作台 ---------- */
   function renderWorkspace() {
     $('#tabs').innerHTML = TABS.map(t =>
-      `<button data-act="tab" data-val="${t.id}" class="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] border transition ${t.id === 'pride' ? (state.tab === t.id ? 'pride-tab on' : 'pride-tab') : t.id === 'halloween' || t.id === 'deco' ? (state.tab === t.id ? 'bg-[#C9682A] text-white border-[#C9682A]' : 'bg-[#FFF1E4] text-[#A8501E] border-[#E8B48A]') : state.tab === t.id ? 'bg-[#333] text-white border-[#333]' : 'bg-white text-[#555] border-[#D5D5CE]'}">${t.label}${t.count ? `<span class="ml-1 text-[10px] opacity-70">${t.count}</span>` : ''}</button>`).join('');
+      `<button data-act="tab" data-val="${t.id}" class="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] border transition ${t.id === 'christmas' ? (state.tab === t.id ? 'xmas-tab on' : 'xmas-tab') : t.id === 'past' ? (state.tab === t.id ? 'bg-[#6B5B52] text-white border-[#6B5B52]' : 'bg-[#F3EFE8] text-[#7A6A60] border-dashed border-[#CFC6B8]') : t.id === 'pride' ? (state.tab === t.id ? 'pride-tab on' : 'pride-tab') : t.id === 'halloween' || t.id === 'deco' ? (state.tab === t.id ? 'bg-[#C9682A] text-white border-[#C9682A]' : 'bg-[#FFF1E4] text-[#A8501E] border-[#E8B48A]') : state.tab === t.id ? 'bg-[#333] text-white border-[#333]' : 'bg-white text-[#555] border-[#D5D5CE]'}">${t.label}${t.count ? `<span class="ml-1 text-[10px] opacity-70">${t.count}</span>` : ''}</button>`).join('');
 
     const panel = $('#panel');
     const cardCls = on => `mat-card rounded-xl border bg-white p-1.5 flex flex-col items-center text-center cursor-pointer ${on ? 'is-active' : 'border-[#E0E0DA]'}`;
     const section = t => `<div class="text-[11px] tracking-[.15em] text-ink/55 mt-1 mb-1.5">${t}</div>`;
 
-    if (FLOWER_TABS.includes(state.tab)) {
-      if (MAT[state.activeMat].tab !== state.tab) state.activeMat = Object.keys(MAT).find(k => MAT[k].tab === state.tab);
-      const items = Object.entries(MAT).filter(([, m]) => m.tab === state.tab);
-      panel.innerHTML = swatchBarHTML() + `<div class="grid grid-cols-4 gap-2 pt-1.5">` + items.map(([k, m]) => `
+    // 已過的活動：上方切換萬聖節／彩虹驕傲，下方沿用該節慶的花材格與貼紙
+    const past = state.tab === 'past';
+    if (past && !PAST_FESTS.includes(state.pastSub)) state.pastSub = PAST_FESTS[0];
+    const ftab = past ? state.pastSub : state.tab;
+    const pastBar = past ? `<div class="flex gap-1.5 mb-1">${PAST_FESTS.map(f => `<button data-act="pastsub" data-val="${f}" class="flex-1 min-w-0 rounded-xl px-1 py-1 text-[12px] leading-tight border transition ${state.pastSub === f ? 'bg-white border-[#555] font-medium' : 'bg-transparent border-[#D5D5CE] text-[#777]'}">${FEST_INFO[f].title}<span class="block text-[9px] font-normal opacity-60 mt-0.5">${FEST_INFO[f].when} · 已結束</span></button>`).join('')}</div>
+        <div class="text-[10.5px] text-[#998B80] mb-1">活動已結束，限定花材與貼紙仍可使用 🕰</div>` : '';
+    if (FLOWER_TABS.includes(ftab)) {
+      if (MAT[state.activeMat].tab !== ftab) state.activeMat = Object.keys(MAT).find(k => MAT[k].tab === ftab);
+      const items = Object.entries(MAT).filter(([, m]) => m.tab === ftab);
+      panel.innerHTML = pastBar + swatchBarHTML() + `<div class="grid grid-cols-4 gap-2 pt-1.5">` + items.map(([k, m]) => `
         <div data-act="add" data-val="${k}" class="${cardCls(state.activeMat === k)} ${m.seasonal ? 'seasonal' : ''}" role="button" aria-label="加入${m.name}">
           ${m.seasonal ? `<span class="badge -mt-0.5 mb-0.5">${m.seasonal}</span>` : ''}
           <div class="${m.seasonal ? 'h-[40px]' : 'h-[50px]'} w-full flex items-center justify-center pointer-events-none relative z-[1]">${flowerSVG(k, state.curColor[k], m.thumb, 'height:100%;width:100%')}</div>
           <div class="text-[12px] font-medium mt-0.5 leading-tight">${m.name}</div><div class="text-[8px] tracking-[.06em] text-[#999] leading-tight uppercase truncate w-full">${m.en}</div>
           <div class="text-[9px] text-[#777] leading-[1.25] mt-0.5 line-clamp-2 min-h-[22px]">${m.meaning}</div>
           <div class="flex gap-[3px] mt-1 h-[7px] relative z-[1]">${m.colors.length > 1 ? m.colors.map(c => `<span class="mini-dot" style="background:${c.p}"></span>`).join('') : ''}</div>
-        </div>`).join('') + `</div>` + (DECO_SETS[state.tab] ? decoSectionHTML(DECO_SETS[state.tab]) : '');
+        </div>`).join('') + `</div>` + (DECO_SETS[ftab] ? decoSectionHTML(DECO_SETS[ftab]) : '');
     } else if (state.tab === 'wrap') {
       const w = state.wrap, [, styles, colors, sKey, cKey, cols] = WRAP_SUBS[state.wrapSub];
       const subBar = `<div class="flex gap-1.5">${Object.entries(WRAP_SUBS).map(([id, [label, , , , , , hint]]) =>
@@ -2184,6 +2322,7 @@
     const t = e.target.closest('[data-act]'); if (!t) return;
     const { act, val } = t.dataset;
     if (act === 'tab') { state.tab = val; const t = TABS.find(x => x.id === val); if (t?.fest && t.fest !== state.festival) setFestival(t.fest); }
+    else if (act === 'pastsub') state.pastSub = val;
     else if (act === 'add') return addFlower(val);
     else if (act === 'color') {
       const k = state.activeMat, tgt = swatchTarget();
@@ -2473,9 +2612,15 @@
     outer: [['korean', 'rainbow'], ['korean', 'whitegold'], ['cone', 'rainbow'], ['craft', 'earth']], tissue: [['tissue', 'white'], ['tulle', 'white']],
     tie: [['long', 'rainbow'], ['chiffon', 'rainbow'], ['long', 'trans'], ['lace', 'trans']],
     fortune: '愛沒有標準答案，每一種顏色都值得被看見。今天就大方地做自己，和喜歡的人一起閃閃發光。', card: 'Love is Love. 願你被世界溫柔相待' });
-  // 節慶期間依目前切換的節慶抽特調；其他日子：25% 季節限定特調，其餘四個主題平均抽
-  const pickTheme = () => state.festival === 'pride' ? THEMES.find(t => t.id === 'pride') : state.festival === 'halloween' ? THEMES[5]
-    : Math.random() < .25 ? THEMES[4] : pick(THEMES.slice(0, 4));
+  THEMES.push({ id: 'christmas', scenes: ['christmas'], cardStyle: 'hang', cardTone: 'white', emoji: '🎄', name: '聖誕雪夜的暖暖祝福', en: 'Christmas Eve',
+    mains: { poinsettia: ['絲絨紅', '絲絨紅', '雪白'], xmasRose: ['絲絨紅', '雪白'] }, // 主花只用聖誕限定花材
+    fillers: { xmasHolly: ['聖誕紅果', '金色果'], snowBerry: ['雪白'], cotton: ['原色'], babysbreath: ['白'] },
+    foliage: ['firBranch', 'firBranch', 'mistletoe', 'eucalyptus'],
+    outer: [['korean', 'xmasred'], ['korean', 'firgreen'], ['cone', 'xmasplaid'], ['craft', 'kraft'], ['korean', 'cream']], tissue: [['tissue', 'white'], ['news', 'beige'], ['tulle', 'white']],
+    tie: [['long', 'xmasred'], ['chiffon', 'gold'], ['long', 'xmasplaid'], ['jute', 'xmasred'], ['lace', 'gold']],
+    fortune: '把最溫暖的祝福藏進花裡。今年冬天不管多冷，都會有人記得為你點一盞燈，聖誕快樂！', card: 'Merry Christmas！願你被溫暖與愛包圍 🎄' });
+  // 進行中的節慶依目前切換的節慶抽特調；其他時候：25% 季節限定特調，其餘四個主題平均抽
+  const pickTheme = () => (state.festival && THEMES.find(t => t.id === state.festival)) || (Math.random() < .25 ? THEMES[4] : pick(THEMES.slice(0, 4)));
 
   function generateLucky(th) {
     state.flowers = []; state.sel = null; state.focus = null; popIds = new Map();
@@ -2930,7 +3075,7 @@
   if (state.festival) {
     const fi = FEST_INFO[state.festival];
     state.tab = fi.tab; state.activeMat = fi.mat;
-    setTimeout(() => toast(PRIDE && HALLOWEEN ? '🎃 萬聖節 × 🏳️‍🌈 彩虹驕傲限定上線！點左上角圖示抽幸運花束' : PRIDE ? '🏳️‍🌈 彩虹驕傲限定上線！' : '🎃 萬聖節限定上線：限定花材、包裝與萬聖夜背景'), 700);
+    setTimeout(() => toast(CHRISTMAS ? '🎄 聖誕限定上線！點左上角 🎄 抽聖誕幸運花束' : `${FEST_INFO[state.festival].title}限定上線！`), 700);
   }
   renderScene(); renderWraps(); renderRibbon(); renderTag(); renderFlowers(); renderWorkspace(); fit();
   bindTilt(canvasWrap, mainTilt); syncModeUI();
