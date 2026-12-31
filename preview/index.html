@@ -94,8 +94,10 @@
   .tw { animation: twinkle var(--d, 5s) ease-in-out var(--dl, 0s) infinite; }
   @keyframes fwBurst { 0%, 64% { opacity: 0; transform: scale(.35); } 72% { opacity: var(--o, .5); transform: scale(1); } 86% { opacity: calc(var(--o, .5) * .55); transform: scale(1.06); } 100% { opacity: 0; transform: scale(1.1); } }
   .fw { opacity: 0; transform-origin: 50% 50%; animation: fwBurst var(--d, 11s) ease-out var(--dl, 0s) infinite; }
-  .anim-paused .tw, .anim-paused .fw { animation-play-state: paused; }
-  @media (prefers-reduced-motion: reduce) { .tw, .fw { animation: none !important; } .fw { opacity: var(--o, .5); } }
+  @keyframes confDrift { 0% { transform: translateY(-46px) rotate(0deg); opacity: 0; } 15%, 85% { opacity: var(--o, .7); } 100% { transform: translateY(64px) rotate(220deg); opacity: 0; } }
+  .conf { animation: confDrift var(--d, 18s) linear var(--dl, 0s) infinite; }
+  .anim-paused .tw, .anim-paused .fw, .anim-paused .conf { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) { .tw, .fw, .conf { animation: none !important; } .fw { opacity: var(--o, .5); } }
   .order .nyc { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; color: #9C7E45; }
   .lucky-menu .lm-christmas { background: #FBEDEC; border-color: #D98C90; }
   .lucky-menu .lm-halloween { background: #FFF1E4; border-color: #E8B48A; color: #A8501E; }
@@ -739,6 +741,23 @@
     return { shade, edge, seeded, lin, rad, fade, petalPath, petal, leaf, stem, pal, jit, ring, seeds, disc, leaves, sepals, bud, GL, GD, GE };
   })();
 
+  /* ---------- ✦ 新歲水仙（新模型）：六片放射花被＋杯狀副花冠（3/4 側視）＋細長帶狀葉＋膜質佛焰苞 ----------
+     盛開、半開、花苞是三種不同結構（花被展開程度、副花冠朝向、苞片包覆），不是單純縮放。c.c＝副花冠顏色 */
+  const NARC = (() => {
+    const spathe = (R, j, y = 90, len = 15) => ART.petal(60, y, -24 + j(6), 0, len, 3.8, ART.lin('#EFE6CF', '#CDBB94'), '#B9A57C', { tip: 'point', veins: 2 }) +
+      `<path d="M60 ${y} C 59.6 ${y - 8}, 59.8 ${y - 14}, 60.6 ${y - 20}" fill="none" stroke="#8FA07C" stroke-width="1.5" stroke-linecap="round"/>`;
+    // 副花冠：杯底在 (x, y)，杯口橢圓中心偏移 (ox, oy)，口緣細波浪
+    const cup = (x, y, ox, oy, rx, ry, cc, base = 5.5) => {
+      const cl = mix(cc, '#FFFFFF', .38), cd = mix(cc, '#3A2A22', .24), mx = x + ox, my = y + oy;
+      let rim = '';
+      for (let i = 0; i <= 36; i++) { const t = i / 36 * Math.PI * 2, k = 1 + .07 * Math.sin(t * 12); rim += `${i ? 'L' : 'M'}${f1(mx + Math.cos(t) * rx * k)} ${f1(my + Math.sin(t) * ry * k)} `; }
+      return `<path d="M${f1(x - base)} ${f1(y + 1)} L${f1(mx - rx)} ${f1(my)} A ${rx} ${ry} 0 0 0 ${f1(mx + rx)} ${f1(my)} L${f1(x + base)} ${f1(y + 1)} A ${base} ${f1(base * .7)} 0 0 1 ${f1(x - base)} ${f1(y + 1)} Z" fill="${ART.lin(cl, cd)}" ${ART.edge(cd, .6)}/>` +
+        `<path d="${rim}Z" fill="${ART.rad(cd, cc, .5, .55)}" stroke="${cl}" stroke-width=".9" stroke-linejoin="round"/>` +
+        `<path d="${rim}Z" fill="none" ${ART.edge(cd, .45)}/>` +
+        [[-1.6, .4], [1.4, -.6], [0, 1.4]].map(([dx, dy]) => `<circle cx="${f1(mx + dx)}" cy="${f1(my + dy)}" r=".9" fill="#E9D27A"/>`).join('');
+    };
+    return { spathe, cup };
+  })();
   /* ================= 主花：花莖葉片＋花頭分開定義，才能產生「盛開／半開／花苞」三種變體 ================= */
   // cx, cy：花頭中心；base：花莖頂端（花頭接點）；top：盛開時花頭最高點；bud：花苞造型
   const HEADS = {
@@ -1014,6 +1033,36 @@
   // ✦ 新年限定主花：曙光玫瑰沿用玫瑰（花瓣邊緣的暗面色調成暖金，形成細微的金色漸層）；
   // 星願繡球沿用繡球，約四分之一的小花花心換成淡金色
   HEADS.nyRose = HEADS.rose;
+  HEADS.nyNarcissus = { cx: 60, cy: 54, base: 90, top: 24, bud: 'cup', soft: true,
+    body: inst => { const R = ART.seeded((inst?.seed ?? 41) + 1), j = ART.jit(R);
+      const strap = (side, ty, lean, dk) => { const x = 60 + side * 1.5, tx = 60 + side * lean;
+        return `<path d="M${f1(x)} 298 C ${f1(x + side * 2)} 240, ${f1(tx - side * 7)} ${f1(ty + 56)}, ${f1(tx)} ${f1(ty)} C ${f1(tx - side * 1.6)} ${f1(ty + 58)}, ${f1(x + side * 8)} 240, ${f1(x + side * 7)} 298 Z" fill="${ART.lin(...(dk ? ART.GD : ART.GL))}" ${ART.edge(ART.GE, .6)}/>`; };
+      return strap(-1, 150 + j(10), 24 + j(4)) + strap(1, 172 + j(10), 20 + j(4), 1) + strap(-1, 206 + j(8), 9, 1);
+    },
+    head: (c0, inst) => {
+      const R = ART.seeded(inst?.seed ?? 41), j = ART.jit(R), c = ART.pal(c0), e = c.d, rot = j(14);
+      let s = NARC.spathe(R, j) + `<g transform="translate(60 54) scale(1 .9) translate(-60 -54)">`;
+      [60, 180, 300].forEach(a => s += ART.petal(60, 54, rot + a + j(5), 0, 28 + j(1.5), 9.4, ART.lin(c.p, mix(c.p, c.d, .55)), e, { tip: 'point', base: true, veins: 3, asym: j(.5) }));
+      [0, 120, 240].forEach(a => s += ART.petal(60, 54, rot + a + j(5), 0, 29.5 + j(1.5), 10.2, ART.lin(c.l, c.p), e, { tip: 'point', base: true, veins: 3, lift: true, asym: j(.5) }));
+      return s + '</g>' + NARC.cup(60, 55, 5 + j(1.2), -11 + j(1), 7.6, 5, c0.c || '#EAC45E', 5.2);
+    },
+    // 半開：花被只張開一半、朝前收攏成淺杯，副花冠朝上露出側面的喇叭形
+    semiHead: (c0, inst) => {
+      const R = ART.seeded(inst?.seed ?? 41), j = ART.jit(R), c = ART.pal(c0), e = c.d;
+      let s = NARC.spathe(R, j);
+      [-58, 0, 58].forEach(a => s += ART.petal(60, 64, a + j(5), 0, 22 + j(1.5), 7.6, ART.lin(c.p, mix(c.p, c.d, .55)), e, { tip: 'point', base: true, veins: 3 }));
+      s += NARC.cup(60, 62, j(1), -12, 6.8, 2.8, c0.c || '#EAC45E', 4.4);
+      [-30, 30].forEach(a => s += ART.petal(60, 66, a + j(4), 0, 20 + j(1), 8, ART.lin(c.l, c.p), e, { tip: 'point', base: true, veins: 3, lift: true }));
+      return s;
+    },
+    // 花苞：細長、略低垂的閉合花苞，基部帶青綠，被膜質佛焰苞包住
+    budHead: (c0, inst) => {
+      const R = ART.seeded((inst?.seed ?? 41) + 17), j = ART.jit(R), c = ART.pal(c0), e = c.d, a = -22 + j(6);
+      return `<path d="M60 90 C 59.6 84, 59.4 80, 59.6 74" fill="none" stroke="#8FA07C" stroke-width="1.5" stroke-linecap="round"/>` +
+        ART.petal(59.6, 76, a, 0, 34, 6.6, ART.lin(c.l, mix(c.p, '#B8C79A', .45)), e, { tip: 'point', base: true, veins: 3 }) +
+        ART.petal(59.6, 76, a + 7, 0, 30, 4.6, ART.lin(c.p, mix(c.p, '#B8C79A', .55)), e, { tip: 'point', hi: true }) +
+        ART.petal(60, 84, a - 4, 0, 22, 6.2, ART.lin('#EFE6CF', '#CDBB94'), '#B9A57C', { tip: 'point', veins: 3, lift: true });
+    } };
   HEADS.nyHydrangea = { ...HEADS.hydrangea, head: (c0, inst) => { let k = 0;
     return HEADS.hydrangea.head(c0, inst).replace(/<circle cx="([^"]+)" cy="([^"]+)" r=".9" fill="[^"]+" opacity=".7"\/>/g, (m, x, y) => ++k % 4 ? m : `<circle cx="${x}" cy="${y}" r="1.25" fill="#D9BA72" opacity=".95"/>`); } };
   HEADS.poinsettia = { cx: 60, cy: 58, base: 88, top: 18, bud: 'green', soft: true,
@@ -1040,7 +1089,7 @@
   // 花頭下方加一圈極淡的接觸陰影，落在後面的花材上，做出紙藝層疊感。
   const SIDE_VIEW = new Set(['tulip', 'hwtulip', 'prTulip', 'calla', 'iris']);
   const headArt = (k, h, c, v, inst) => {
-    const art = v === 'bud' ? (h.budHead ? h.budHead(c, inst) : ART.bud(h, c, inst)) : v === 'semi' ? semiArt(h, c, inst) : h.head(c, inst);
+    const art = v === 'bud' ? (h.budHead ? h.budHead(c, inst) : ART.bud(h, c, inst)) : v === 'semi' ? (h.semiHead ? h.semiHead(c, inst) : semiArt(h, c, inst)) : h.head(c, inst);
     if (!inst || v === 'bud') return art;
     const R = ART.seeded((inst.seed ?? 1) + 77), j = a => (R() * 2 - 1) * a, side = SIDE_VIEW.has(k);
     const rot = side ? j(6) : j(13), sy = side ? 1 : .8 + R() * .2, sk = side ? 0 : j(8), r = (h.cy - h.top) * (v === 'semi' ? .8 : 1);
@@ -1082,7 +1131,7 @@
   const BASE_SIZE = {
     prRose: .96, prSunflower: 1.06, prTulip: .96, prHydrangea: 1.04, prDianthus: .92, prStar: .9, rainbowBreath: .92,
     darkrose: .96, hwtulip: .96, ghostdaisy: .9, deadbranch: 1.04,
-    nyRose: .96, nyHydrangea: 1.04, nyBerry: .9,
+    nyRose: .96, nyHydrangea: 1.04, nyBerry: .9, nyNarcissus: .94, nyStarFlower: .9, nyGinkgo: 1.02,
     poinsettia: 1.04, xmasRose: .96, xmasHolly: .92, snowBerry: .9, firBranch: 1.06, mistletoe: .98,
     carnation: .92, lisianthus: .94, dahlia: 1.04, anemone: .9, calla: .98, cosmos: .9, oriental: 1.04, protea: 1.06, camellia: .92, iris: .98,
     lavender: .94, waxflower: .9, statice: .92, veronica: .94, forgetmenot: .86, solidago: .96, craspedia: .9, bunnytail: .88, snapdragon: .96, sweetpea: .9,
@@ -1431,6 +1480,45 @@
       pair(200, 34, 9, 46) + pair(160, 28, 8, 42, LEAF2) +
       tips.map(([x, y]) => berry(x + j(1.5), y + j(1.5), 5.8 + j(1.2)) + berry(x - 7 + j(1.5), y + 6 + j(1.5), 4.2 + j(1.1)) + (R() < .65 ? berry(x + 7 + j(1.5), y + 7 + j(1.5), 3.4 + j(.9)) : '')).join('');
   };
+  // ✦ 許願星花（伯利恆之星 Ornithogalum，新模型）：總狀花序，六片細長星形花瓣、小花心；越往上越小，頂端是花苞
+  DRAW.nyStarFlower = (c0, v, inst) => {
+    const R = ART.seeded((inst?.seed ?? 51) + 5), j = ART.jit(R), c = ART.pal(c0), e = c.d;
+    const star = (x, y, r, sy, rot) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(rot)}) scale(1 ${f1(sy)}) translate(${f1(-x)} ${f1(-y)})">` +
+      ART.ring(x, y, R, { n: 6, len: r, w: r * .3, rot: j(30), jt: 5, fill: ART.lin(c.l, c.p), ec: e, tip: 'point', sw: .5 }) +
+      `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * .24)}" fill="#BDBF92"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * .11)}" fill="#7E8458"/>` +
+      [0, 120, 240].map(a => `<circle cx="${f1(x + Math.cos(a * Math.PI / 180 + rot) * r * .34)}" cy="${f1(y + Math.sin(a * Math.PI / 180 + rot) * r * .34)}" r=".7" fill="#E6D07E"/>`).join('') + '</g>';
+    let st = ART.stem('M60 298 C 60 230, 61 170, 60 132', 1.3) + ART.leaf(60, 262, 52, 3.4, -12 + j(4), ART.lin(...ART.GL), ART.GE, { bend: -3 }) + ART.leaf(60, 274, 46, 3.2, 15 + j(4), ART.lin(...ART.GD), ART.GE, { bend: 3 });
+    const items = [];
+    for (let k = 0; k < 12; k++) {
+      const t = k / 11, y = 132 - t * 84 + j(3), side = k % 2 ? 1 : -1, x = 60 + side * (16 - t * 10) * (.75 + R() * .45);
+      st += ART.stem(`M${f1(60 + j(.5))} ${f1(y + 10)} Q ${f1((60 + x) / 2)} ${f1(y + 7)}, ${f1(x)} ${f1(y)}`, .7);
+      items.push(k >= 9 ? `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="2.4" ry="3.6" transform="rotate(${f1(side * 20)} ${f1(x)} ${f1(y)})" fill="${ART.lin(c.l, mix(c.p, '#B8C79A', .5))}" ${ART.edge(e, .5)}/>`
+        : star(x, y, 9 - t * 3.2 + j(.8), .72 + R() * .28, j(25)));
+    }
+    return st + items.reverse().join('');
+  };
+  // ✦ 金願銀杏（新模型）：扇形葉、葉緣自然波浪＋中央缺口、從葉柄放射的細葉脈；短枝上 2～3 片成簇
+  DRAW.nyGinkgo = (c0, v, inst) => {
+    const R = ART.seeded((inst?.seed ?? 61) + 9), j = ART.jit(R), c = ART.pal(c0), e = c.d;
+    const leafG = (x, y, r, ang) => {
+      const pts = [];
+      const ph = R() * 6.3, amp = .03 + R() * .03;
+      for (let i = 0; i <= 24; i++) { const th = -62 + i * 124 / 24, rd = th * Math.PI / 180; let rr = r * (1 + amp * Math.sin(th * .1 + ph)); if (Math.abs(th) < 8) rr *= .78 + Math.abs(th) / 8 * .22; pts.push([Math.sin(rd) * rr, -Math.cos(rd) * rr]); }
+      const P = q => `${f1(q[0])} ${f1(q[1])}`;
+      const d = `M0 0 Q ${f1(pts[0][0] * .3)} ${f1(pts[0][1] * .2)}, ${P(pts[0])} ` + pts.slice(1).map(q => `L${P(q)}`).join(' ') + ` Q ${f1(pts[24][0] * .3)} ${f1(pts[24][1] * .2)}, 0 0 Z`;
+      let vn = ''; for (let k = 0; k <= 12; k++) { const a = (-54 + k * 9) * Math.PI / 180; vn += `M${f1(Math.sin(a) * 1.5)} ${f1(-Math.cos(a) * 1.5)} L${f1(Math.sin(a) * r * .9)} ${f1(-Math.cos(a) * r * .9)} `; }
+      return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(ang)})"><path d="M0 0 L0 ${f1(r * .55)}" stroke="${ART.shade(c.p, .35)}" stroke-width=".8" stroke-linecap="round" transform="rotate(180)"/>` +
+        `<g transform="translate(0 ${f1(-r * .55)})"><path d="${d}" fill="${ART.lin(c.l, c.p)}" ${ART.edge(e, .6)}/><path d="${vn}" fill="none" stroke="${ART.shade(e, .2)}" stroke-width=".35" stroke-opacity=".35"/></g></g>`;
+    };
+    const twig = '#8C7B63';
+    let s = ART.stem('M60 298 C 60 230, 57 170, 62 100 C 64 80, 68 66, 74 54', 1.6, twig) + ART.stem('M59 186 C 52 170, 44 150, 36 126', 1.2, twig) + ART.stem('M61 132 C 70 118, 80 108, 88 96', 1.1, twig);
+    const nodes = [[60, 238, -1], [59, 206, 1], [44, 152, -1], [36, 126, -1], [58, 168, 1], [62, 142, -1], [82, 104, 1], [88, 96, 1], [64, 96, -1], [70, 66, 1], [74, 54, -1]];
+    nodes.forEach(([x, y, side], i) => {
+      const n = i < 2 ? 1 : 2 + (R() < .4 ? 1 : 0);
+      for (let k = 0; k < n; k++) s += leafG(x, y, 11 + R() * 5.5 - (i < 2 ? 1 : 0), side * (34 + k * 24 + j(10)) + (k === 2 ? -side * 70 : 0));
+    });
+    return s;
+  };
   /* ================= 花材庫（主花 6 + 季節限定 2 ／ 配花 5 ／ 葉材與果實 4） ================= */
   const MAT = {
     // 季節限定（主花分頁最前面）
@@ -1577,10 +1665,16 @@
     // ---------- ✦ 2027 新年限定花材 ----------
     nyRose: { name: '曙光玫瑰', en: 'First Light Rose', tab: 'newyear', slot: 'main', seasonal: '✦ 新年限定', meaning: '每一天都是新的開始', h: 278, thumb: '12 6 96 104',
       colors: [{ n: '香檳金', p: '#E5C58B', d: '#C49A5A', l: '#F3E3BE' }, { n: '晨曦白', p: '#F4EDDC', d: '#D8BE8C', l: '#FFFCF3' }, { n: '曙光粉', p: '#E9B7A2', d: '#CD9468', l: '#F6D8CA' }] },
+    nyNarcissus: { name: '新歲水仙', en: 'New Year Narcissus', tab: 'newyear', slot: 'main', seasonal: '✦ 新年限定', meaning: '重生、希望與嶄新的旅程', h: 280, thumb: '14 12 92 100',
+      colors: [{ n: '雪白', p: '#F5F0DE', d: '#D8CDA8', l: '#FFFDF5', c: '#EAC45E' }, { n: '暖陽黃', p: '#EAC45E', d: '#C49A36', l: '#F6E2A0', c: '#E7AB68' }, { n: '蜜金橘', p: '#F1D48E', d: '#CFA85E', l: '#FAEBC4', c: '#E08A4E' }] },
     nyHydrangea: { name: '星願繡球', en: 'Wishful Hydrangea', tab: 'newyear', slot: 'base', seasonal: '✦ 新年限定', meaning: '願所有微小的願望都能盛開', h: 252, thumb: '2 4 116 140',
       colors: [{ n: '星空藍', p: '#A3B5CE', d: '#8296B3', l: '#C6D3E4' }, { n: '夢境紫', p: '#C5B5D5', d: '#A595BA', l: '#DDD3E8' }, { n: '月光白', p: '#E9DFC5', d: '#CBBE9C', l: '#F7F1E2' }] },
+    nyStarFlower: { name: '許願星花', en: 'Wishing Star', tab: 'newyear', slot: 'filler', seasonal: '✦ 新年限定', meaning: '願望、指引與未來的方向', h: 270, thumb: '18 36 84 104',
+      colors: [{ n: '星光白', p: '#F4F0E4', d: '#D4CBB0', l: '#FFFFFF' }, { n: '淡金黃', p: '#E7CF90', d: '#C4A862', l: '#F6EAC6' }] },
     nyBerry: { name: '幸運金果', en: 'Golden Fortune', tab: 'newyear', slot: 'foliage', seasonal: '✦ 新年限定', meaning: '豐盛、幸運與意想不到的好事', h: 264, thumb: '22 32 76 90',
       colors: [{ n: '古董金', p: '#C5A15D', d: '#8E6F36' }, { n: '香檳金', p: '#E1C894', d: '#A88D58' }, { n: '玫瑰金', p: '#D1A8A1', d: '#9C7069' }] },
+    nyGinkgo: { name: '金願銀杏', en: 'Golden Ginkgo', tab: 'newyear', slot: 'foliage', seasonal: '✦ 新年限定', meaning: '堅韌、長久與歲月靜好', h: 290, thumb: '10 34 100 150',
+      colors: [{ n: '銀杏金', p: '#D6B456', d: '#AE8C34', l: '#EAD38A' }, { n: '淡奶金', p: '#E7D59C', d: '#BFA96E', l: '#F4EACB' }, { n: '鼠尾草綠', p: '#A4AE80', d: '#7D875C', l: '#C6CDA6' }] },
     pepperberry: { name: '胡椒果', en: 'Pepperberry', tab: 'foliage', slot: 'foliage', meaning: '熱情與好運', h: 292, thumb: '24 30 72 150',
       colors: [{ n: '粉紅', p: '#E9A1AE', d: '#C97A8A' }, { n: '酒紅', p: '#A6434F', d: '#7E2F3B' }] },
   };
@@ -1787,7 +1881,8 @@
   }
   // ✦ 新年限定緞帶：香檳金絲帶（絲綢光澤漸層）、午夜藍絲絨（霧面深藍）
   TIE_COLORS.push({ id: 'nyChamp', fest: 'newyear', n: '✦ 香檳金絲帶', c: '#D2B77C', grad: 'nySilk', sw: 'linear-gradient(135deg, #C9AC6E, #E9D7AC 45%, #D2B77C 60%, #BB9C5E)' },
-    { id: 'nyVelvet', fest: 'newyear', n: '✦ 午夜藍絲絨', c: '#34445F' });
+    { id: 'nyVelvet', fest: 'newyear', n: '✦ 午夜藍絲絨', c: '#34445F' },
+    { id: 'nyPearl', fest: 'newyear', n: '✦ 珍珠白薄紗', c: '#E8E3D8', grad: 'nyTulle', sw: 'radial-gradient(circle at 35% 35%, #FFFFFF 0 18%, transparent 20%), repeating-linear-gradient(45deg, #EEEAE1 0 2px, #DDD7CA 2px 3px)' });
   // 🏳️‍🌈 彩虹限定：漸層／條紋色票用 grad 指到共用漸層，sw 是色票圓點的顯示樣式
   const RB_SW = 'linear-gradient(135deg, #E46A6A, #F09A55, #F2CF55, #74B874, #5F92D8, #9C72C8)';
   if (PRIDE) {
@@ -1869,6 +1964,19 @@
         print: ink => { let g = ''; for (let i = 0; i < 18; i++) { const x = r(0, 52), y = r(0, 52), a = r(0, 6.3), l = r(5, 14); g += `<path d="M${f1(x)} ${f1(y)} q ${f1(Math.cos(a) * l * .5 + r(-2, 2))} ${f1(Math.sin(a) * l * .5 + r(-2, 2))}, ${f1(Math.cos(a) * l)} ${f1(Math.sin(a) * l)}" fill="none" stroke="${i % 3 ? '#FFF6E2' : ink}" stroke-width="${f1(r(.3, .7))}" opacity="${i % 3 ? .65 : .2}"/>`; } return g; } },
       { id: 'nySunrise', fest: 'newyear', n: '✦ 晨曦漸層紙', c: '#EDB99D', ink: '#C08A70', size: [360, 480], swCss: 'linear-gradient(160deg, #E6A898, #EDB99D 45%, #F2D49C)',
         print: () => '<rect width="360" height="480" fill="url(#nySunGrad)" opacity=".9"/>' },
+      { id: 'nyNews', fest: 'newyear', n: '✦ 新年英文報紙', c: '#F1EADB', ink: '#5E544A', size: [150, 112], rotate: -7,
+        print: ink => `<g fill="${ink}" font-family="Georgia, 'Times New Roman', serif"><text x="6" y="15" font-size="10.5" font-weight="700" letter-spacing="1.2" opacity=".55">THE NEW YEAR</text>` +
+          `<text x="6" y="24" font-size="4" font-style="italic" opacity=".5">A little bloom for a new beginning.</text>` +
+          `<text x="80" y="58" font-size="4.4" font-style="italic" opacity=".5">Bloom at your own pace.</text><text x="8" y="80" font-size="5.6" font-weight="700" opacity=".45">Good things take time.</text>` +
+          `<text x="80" y="100" font-size="4" font-style="italic" opacity=".45">The best is yet to come.</text></g>` +
+          `<path d="M6 28 H144 M6 29.4 H144" stroke="${ink}" stroke-width=".4" opacity=".4"/><path d="M76 34 V108" stroke="${ink}" stroke-width=".3" opacity=".3"/>` + dashes(74, [36, 41, 46, 51, 56, 61, 66, 90, 95, 100, 105], ink) +
+          `<g transform="translate(78 0)">${dashes(70, [36, 41, 46, 66, 71, 76, 81, 86], ink)}</g>` },
+      { id: 'nyGoldline', fest: 'newyear', n: '✦ 復古金線紙', c: '#93A48A', ink: '#BCA16C', size: [36, 36], light: .18,
+        print: () => `<path d="M0 0 V36 M18 0 V36" stroke="url(#foilGold)" stroke-width=".7" opacity=".85"/><path d="M2.2 0 V36 M20.2 0 V36" stroke="#D9C38E" stroke-width=".3" opacity=".7"/>` +
+          `<path d="M9 16 l .9 2 l 2 .9 l -2 .9 l -.9 2 l -.9 -2 l -2 -.9 l 2 -.9 Z" fill="#C9A866" opacity=".55"/>` },
+      { id: 'nyStarlight', fest: 'newyear', n: '✦ 半透明星光紙', c: '#EDEDE8', alpha: .7, ink: '#A9A8A0', size: [46, 46],
+        print: () => { const st = (x, y, k, o) => `<path d="M${x} ${y - 4 * k} Q ${x + .6 * k} ${y - .6 * k}, ${x + 4 * k} ${y} Q ${x + .6 * k} ${y + .6 * k}, ${x} ${y + 4 * k} Q ${x - .6 * k} ${y + .6 * k}, ${x - 4 * k} ${y} Q ${x - .6 * k} ${y - .6 * k}, ${x} ${y - 4 * k} Z" fill="#FFFFFF" opacity="${o}"/>`;
+          return st(11, 12, 1, .75) + st(33, 30, .7, .6) + st(20, 38, .45, .55) + `<circle cx="38" cy="9" r=".8" fill="#FFFFFF" opacity=".7"/><circle cx="6" cy="30" r=".6" fill="#D9D3BE" opacity=".6"/>`; } },
       { id: 'starfoil', n: '燙金星星紙', c: '#F3EDE1', ink: '#B9A06A', foil: true, size: [48, 48],
         print: () => { const st = (x, y, k) => `<path d="M${x} ${y - 4 * k} Q ${x + .7 * k} ${y - .7 * k}, ${x + 4 * k} ${y} Q ${x + .7 * k} ${y + .7 * k}, ${x} ${y + 4 * k} Q ${x - .7 * k} ${y + .7 * k}, ${x - 4 * k} ${y} Q ${x - .7 * k} ${y - .7 * k}, ${x} ${y - 4 * k} Z" fill="url(#foilGold)"/>`;
           return st(10, 12, 1.1) + st(34, 30, .8) + st(18, 40, .55) + `<circle cx="40" cy="8" r=".8" fill="#C9A55A"/><circle cx="4" cy="30" r=".6" fill="#C9A55A"/>`; } },
@@ -1878,7 +1986,10 @@
       `<linearGradient id="nySunGrad" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#E4A595"/><stop offset=".45" stop-color="#EDB99D"/><stop offset="1" stop-color="#F3D69F"/></linearGradient>` +
       // ✦ 香檳金絲帶：柔和絲綢光澤（亮面／暗面兩組）
       `<linearGradient id="nySilk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9AC6E"/><stop offset=".42" stop-color="#E9D7AC"/><stop offset=".6" stop-color="#D2B77C"/><stop offset="1" stop-color="#BB9C5E"/></linearGradient>` +
-      `<linearGradient id="nySilkDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A88C55"/><stop offset=".5" stop-color="#C6AA70"/><stop offset="1" stop-color="#9E8250"/></linearGradient>`;
+      `<linearGradient id="nySilkDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A88C55"/><stop offset=".5" stop-color="#C6AA70"/><stop offset="1" stop-color="#9E8250"/></linearGradient>` +
+      // ✦ 珍珠白薄紗：半透明底＋細紗網點
+      `<pattern id="nyTulle" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="3.2" height="3.2" fill="#EEEAE1" fill-opacity=".62"/><circle cx="1.6" cy="1.6" r=".45" fill="#FFFFFF" opacity=".8"/></pattern>` +
+      `<pattern id="nyTulleDark" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="3.2" height="3.2" fill="#D9D3C6" fill-opacity=".7"/><circle cx="1.6" cy="1.6" r=".45" fill="#FFFFFF" opacity=".6"/></pattern>`;
     list.forEach(m => {
       const pat = (suffix, bg, ink) => `<pattern id="mt-${m.id}${suffix}" width="${m.size[0]}" height="${m.size[1]}" patternUnits="userSpaceOnUse"${m.rotate ? ` patternTransform="rotate(${m.rotate})"` : ''}>${tile(m, bg, ink)}</pattern>`;
       defs += pat('', m.c, m.ink) + pat('Dark', mix(m.c, '#2B2420', .1), mix(m.ink, '#2B2420', .1)) + pat('Light', mix(m.c, '#FFFFFF', m.light ?? .3), m.ink);
@@ -2441,6 +2552,31 @@
       <g font-family="'Cormorant Garamond', Georgia, serif" font-size="4.6" fill="#5C4B37" text-anchor="middle"><text x="26" y="18.6">XII</text><text x="39.6" y="32.6">III</text><text x="26" y="46.4">VI</text><text x="12.6" y="32.6">IX</text></g>
       <path d="M26 31 L25.2 20.6" stroke="#3E3328" stroke-width="1.5" stroke-linecap="round"/><path d="M26 31 L24.6 15.4" stroke="#3E3328" stroke-width=".8" stroke-linecap="round"/>
       <circle cx="26" cy="31" r="1.4" fill="#A8874E"/><path d="M16 21 C 18 18.5, 21 17, 24 16.6" fill="none" stroke="#fff" stroke-width="1" opacity=".7" stroke-linecap="round"/></svg>` },
+    // 香檳酒杯：兩只輕微交錯的高腳杯，半透明杯身、香檳色液體與少量氣泡
+    nyGlasses: { name: '香檳酒杯', w: 50, h: 58, svg: () => { const flute = (tx, rot) => `<g transform="translate(${tx} 0) rotate(${rot} 13 56)">
+        <path d="M6 4 C 6 18, 7 30, 13 34 C 19 30, 20 18, 20 4 Z" fill="#FFFFFF" fill-opacity=".45" stroke="#9CA3A4" stroke-width=".9"/>
+        <path d="M6.4 13 C 6.6 22, 8 30, 13 33.4 C 18 30, 19.4 22, 19.6 13 Z" fill="#EBD39A" fill-opacity=".85"/><path d="M6.4 13 H19.6" stroke="#F6E7BE" stroke-width=".8"/>
+        <circle cx="11" cy="24" r=".8" fill="#FFF8E6"/><circle cx="14.6" cy="19" r=".6" fill="#FFF8E6"/><circle cx="12.6" cy="28.4" r=".55" fill="#FFF8E6"/><circle cx="15" cy="25.6" r=".45" fill="#FFF8E6"/>
+        <path d="M13 34 V51" stroke="#9CA3A4" stroke-width="1.1"/><ellipse cx="13" cy="52.6" rx="6.4" ry="1.8" fill="#FFFFFF" fill-opacity=".6" stroke="#9CA3A4" stroke-width=".8"/>
+        <path d="M8.4 7 C 8.4 14, 8.8 20, 10 24" fill="none" stroke="#FFFFFF" stroke-width="1" opacity=".8" stroke-linecap="round"/></g>`;
+      return `<svg viewBox="0 0 52 60">${flute(4, -10)}${flute(20, 10)}</svg>`; } },
+    nyClover: { name: '幸運四葉草', w: 44, h: 50, svg: () => `<svg viewBox="0 0 48 54"><path d="M24 26 C 24 36, 22 44, 18 52" fill="none" stroke="#7E8F6E" stroke-width="1.6" stroke-linecap="round"/>
+      ${[0, 90, 180, 270].map(a => `<g transform="rotate(${a + 45} 24 24)"><path d="M24 24 C 18 18, 14 10, 19 6.6 C 22 4.6, 24 7, 24 9 C 24 7, 26 4.6, 29 6.6 C 34 10, 30 18, 24 24 Z" fill="#93A48A" stroke="#6F8062" stroke-width=".8"/><path d="M24 23 V10 M24 17 l -3 -4 M24 17 l 3 -4" fill="none" stroke="#CDD4B9" stroke-width=".45" opacity=".9"/></g>`).join('')}
+      <circle cx="24" cy="24" r="1.4" fill="#B7C4A0"/></svg>` },
+    // 吊飾：上方小環，用細繩綁在緞帶結上
+    nyMoon: { name: '月亮吊飾', w: 40, h: 52, svg: () => `<svg viewBox="0 0 42 56"><circle cx="21" cy="3.4" r="2.2" fill="none" stroke="#A8874E" stroke-width="1"/>
+      <path d="M24 7 A 15 15 0 1 0 34 34 A 12 12 0 1 1 24 7 Z" fill="#E2C78A" stroke="#A8874E" stroke-width=".9"/><path d="M16 14 C 12 18, 11 24, 13 29" fill="none" stroke="#FFF4D6" stroke-width="1" opacity=".75" stroke-linecap="round"/>
+      <path d="M31 30 V40" stroke="#A8874E" stroke-width=".6"/>${star4(31, 44, 1.1, '#E2C78A', ' stroke="#A8874E" stroke-width=".6"')}</svg>` },
+    nyEnvelope: { name: '許願信封', w: 50, h: 42, svg: () => `<svg viewBox="0 0 54 46"><circle cx="27" cy="3.6" r="2.2" fill="none" stroke="#A8874E" stroke-width="1"/><path d="M27 5.8 V10" stroke="#A8874E" stroke-width=".8"/>
+      <rect x="4" y="10" width="46" height="32" rx="2" fill="#F5ECDA" stroke="#B9A57C" stroke-width=".9"/><path d="M4.6 41 L 22 26 M49.4 41 L 32 26" stroke="#CDBB94" stroke-width=".7"/>
+      <path d="M4.6 10.8 L 27 29 L 49.4 10.8" fill="#EFE3CA" stroke="#B9A57C" stroke-width=".9" stroke-linejoin="round"/>
+      <circle cx="27" cy="28" r="5.2" fill="#9C4A3A"/><circle cx="27" cy="28" r="3.6" fill="none" stroke="#C97D66" stroke-width=".6"/>${star4(27, 28, .55, '#E2C78A')}
+      <text x="40" y="39" font-family="Georgia, serif" font-style="italic" font-size="4.2" fill="#9C8A72">wish</text></svg>` },
+    nyKey: { name: '幸運鑰匙', w: 30, h: 58, svg: () => `<svg viewBox="0 0 32 62"><circle cx="16" cy="3.4" r="2.2" fill="none" stroke="#8E7140" stroke-width="1"/>
+      <circle cx="16" cy="15" r="9" fill="#C9A866" stroke="#8E7140" stroke-width=".9"/><path d="M16 9 C 12 9, 11 13, 13 15 C 11 17, 12 21, 16 21 C 20 21, 21 17, 19 15 C 21 13, 20 9, 16 9 Z" fill="#FBF6EA" stroke="#8E7140" stroke-width=".6"/>
+      <circle cx="16" cy="15" r="1.6" fill="#C9A866"/><rect x="14.4" y="23.6" width="3.2" height="30" rx="1.2" fill="#C9A866" stroke="#8E7140" stroke-width=".8"/>
+      <path d="M17.6 44 H23 V47.4 H20.4 V50 H23 V53.4 H17.6 Z" fill="#C9A866" stroke="#8E7140" stroke-width=".8" stroke-linejoin="round"/><path d="M14.4 27 H17.6 M14.4 29 H17.6" stroke="#8E7140" stroke-width=".5"/>
+      <path d="M12 11 C 10.6 13, 10.6 15.6, 11.6 17" fill="none" stroke="#FFF4D6" stroke-width=".8" opacity=".7"/></svg>` },
     nyFirework: { name: '新年煙火', w: 74, h: 74, svg: () => `<svg viewBox="0 0 80 80">${fireworkArt(40, 40, 34, ['#E2C27A', '#F2C9C4', '#FFF6E4'], 7)}${fireworkArt(64, 18, 12, ['#F2C9C4', '#E2C27A'], 9, .7)}</svg>` },
   });
   // 節慶分頁的限定花材下方：同主題的裝飾貼紙與小插卡
@@ -2458,14 +2594,14 @@
         <div class="grid grid-cols-2 gap-1.5 mb-2">${set.cards.map(cell).join('')}</div>` : ''}</div>`;
   }
   const DECO_SETS = {
-    newyear: { title: '✦ 2027 新年', stickers: ['ny2027', 'nyStar', 'nyClock', 'nyFirework'], cards: [] },
+    newyear: { title: '✦ 2027 新年', stickers: ['ny2027', 'nyStar', 'nyClock', 'nyGlasses', 'nyClover', 'nyMoon', 'nyEnvelope', 'nyKey', 'nyFirework'], cards: [] },
     christmas: { title: '🎄 聖誕節', stickers: ['xmasTree', 'xmasGift', 'xmasSnow', 'xmasCandy', 'xmasBell'], cards: ['cardMerry', 'cardWarm'] },
     pride: { title: '🏳️‍🌈 彩虹驕傲', stickers: ['prideFlag', 'prideHeart', 'peace', 'slogan'], cards: ['cardLove', 'cardShine'] },
     halloween: { title: '🎃 萬聖節', stickers: ['ghost', 'pumpkin', 'bat', 'web', 'star'], cards: ['cardTreat', 'cardMagic'] },
   };
   const getDeco = id => state.decos.find(d => d.id === id);
   // 插飾：插在花叢裡，附一根木籤；吊飾：用細繩掛在緞帶結上；其他是場景特效，飄在花束後方的留白處
-  const DECO_INSERT = new Set(['ny2027', 'nyStar', 'nyClock', 'xmasTree', 'xmasGift', 'pumpkin', 'prideFlag', 'slogan']), DECO_HANG = new Set(['xmasCandy', 'xmasBell', 'prideHeart', 'peace']);
+  const DECO_INSERT = new Set(['ny2027', 'nyStar', 'nyClock', 'nyGlasses', 'nyClover', 'xmasTree', 'xmasGift', 'pumpkin', 'prideFlag', 'slogan']), DECO_HANG = new Set(['nyMoon', 'nyEnvelope', 'nyKey', 'xmasCandy', 'xmasBell', 'prideHeart', 'peace']);
   const decoRole = k => DECOS[k].card || DECO_INSERT.has(k) ? 'insert' : DECO_HANG.has(k) ? 'hang' : 'scene';
   const DECO_LAYER = { scene: 'layerDecoBack', insert: 'layerDecoIn', hang: 'layerDecoHang', top: 'layerDeco' };
   const KNOT = [182, 346], STICK = 58;
@@ -2629,7 +2765,27 @@
       `<path d="M0 110 V78 C 50 62, 96 70, 140 76 C 190 82, 230 62, 280 66 C 330 70, 370 86, 400 80 V110 Z" fill="#D49C8C" opacity=".48"/></svg>` +
       twinkles(101, 14, 8, 72, ['#FFF8E8', '#FFFFFF'], 2, 4),
     gobo: '<div style="background:radial-gradient(ellipse at 78% 86%, rgba(255,226,170,.34), transparent 55%);mix-blend-mode:screen"></div>' };
-  const SCENE_ORDER = ['paper', 'grey', 'sun', 'wood', 'midnight', ...(NEWYEAR ? ['nyMidnight', 'nySunrise'] : []), ...(CHRISTMAS ? ['christmas'] : []), ...(HALLOWEEN ? ['halloween'] : []), ...(PRIDE ? ['pride'] : [])];
+  // 香檳派對：暖白香檳金底、柔焦散景光點、少量金色紙片緩慢飄落
+  SCENES.nyChampagne = { emoji: '🥂', name: '香檳派對・Champagne Celebration', short: '✦ 香檳派對', fest: 'newyear',
+    bg: 'radial-gradient(ellipse at 50% 0%, rgba(255,250,238,.9), transparent 60%), linear-gradient(180deg, #FAF4E6 0%, #F2E6CB 62%, #E9D6AE 100%)',
+    decor: () => { const R = rng(1231); let h = '';
+      for (let i = 0; i < 11; i++) { const sz = f1(18 + R() * 46), x = R() < .5 ? 2 + R() * 22 : 74 + R() * 22; h += `<span style="position:absolute;left:${f1(x)}%;top:${f1(4 + R() * 86)}%;width:${sz}px;height:${sz}px;border-radius:999px;background:radial-gradient(circle, ${i % 3 ? 'rgba(255,255,255,.75)' : 'rgba(226,194,122,.5)'}, transparent 70%);opacity:${f1(.45 + R() * .45)}"></span>`; }
+      for (let i = 0; i < 10; i++) { const o = f1(.5 + R() * .4); h += `<span class="conf" style="position:absolute;left:${f1(3 + R() * 94)}%;top:${f1(4 + R() * 80)}%;width:${f1(3 + R() * 3)}px;height:${f1(5 + R() * 4)}px;background:${['#D6B77A', '#E8C9BE', '#F3E2B8', '#C9A866'][i % 4]};opacity:${o};--o:${o};--d:${f1(14 + R() * 10)}s;--dl:-${f1(R() * 20)}s;transform:rotate(${(R() * 90) | 0}deg)"></span>`; }
+      return h + twinkles(77, 12, 4, 88, ['#FFFFFF', '#F6E3B0'], 1.6, 2.8); },
+    gobo: '<div style="background:radial-gradient(ellipse at 50% 30%, rgba(255,246,222,.35), transparent 60%)"></div>' };
+  // 星空許願：深藍紫夜空、復古天文圖鑑的經緯細線與星座連線、月亮、低密度星塵
+  SCENES.nyStars = { emoji: '✨', name: '星空許願・Written in the Stars', short: '✦ 星空許願', dark: true, fest: 'newyear',
+    bg: 'radial-gradient(ellipse at 50% 110%, rgba(150,130,190,.28), transparent 58%), linear-gradient(180deg, #17183A 0%, #24224C 55%, #332D5C 100%)',
+    decor: () => { const cons = (pts, links) => links.map(([a, b]) => `<path d="M${pts[a][0]} ${pts[a][1]} L${pts[b][0]} ${pts[b][1]}" stroke="#D9CFA8" stroke-width=".7" opacity=".45"/>`).join('') + pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.6 : 2.3}" fill="#F3E7C2"/>`).join('');
+      return `<svg viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%">` +
+        `<g fill="none" stroke="#C9C0E6" stroke-width=".6" opacity=".14"><circle cx="200" cy="560" r="300"/><circle cx="200" cy="560" r="380"/><circle cx="200" cy="560" r="460"/><path d="M200 0 V520 M0 260 Q 200 200, 400 260"/></g>` +
+        cons([[34, 70], [62, 52], [92, 66], [118, 46], [140, 70], [104, 96]], [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5]]) +
+        cons([[300, 150], [330, 176], [356, 160], [372, 196], [340, 214]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 1]]) +
+        cons([[40, 300], [66, 330], [52, 368], [84, 380]], [[0, 1], [1, 2], [1, 3]]) +
+        `<path d="M344 40 A 26 26 0 1 0 368 86 A 21 21 0 1 1 344 40 Z" fill="#F1E2B6" opacity=".9"/><circle cx="352" cy="62" r="40" fill="#F1E2B6" opacity=".07"/></svg>` +
+        twinkles(1111, 28, 2, 90, ['#FFFFFF', '#E9DFF8', '#F3E2B8'], 1.4, 2.8); },
+    gobo: '<div style="background:radial-gradient(ellipse at 50% 100%, rgba(200,180,240,.14), transparent 58%);mix-blend-mode:screen"></div>' };
+  const SCENE_ORDER = ['paper', 'grey', 'sun', 'wood', 'midnight', ...(NEWYEAR ? ['nyMidnight', 'nySunrise', 'nyChampagne', 'nyStars'] : []), ...(CHRISTMAS ? ['christmas'] : []), ...(HALLOWEEN ? ['halloween'] : []), ...(PRIDE ? ['pride'] : [])];
   const sceneDecor = sc => typeof sc.decor === 'function' ? sc.decor() : sc.decor;
   function renderScene() {
     const sc = SCENES[state.scene];
@@ -3483,19 +3639,35 @@
   THEMES.push({ id: 'nyMidnight', fest: 'newyear', scenes: ['nyMidnight'], cardStyle: 'hang', cardTone: 'ny1', emoji: '🌙', name: '午夜星願', en: 'Midnight Wishes',
     palette: ['#19283F', '#40536F', '#D6B77A', '#F3EBDD'],
     mains: { nyRose: ['香檳金', '晨曦白'], nyHydrangea: ['星空藍', '月光白'] },
-    fillers: { nyBerry: ['香檳金', '古董金'], babysbreath: ['白'], waxflower: ['純白'] },
+    fillers: { nyStarFlower: ['星光白', '淡金黃'], nyBerry: ['香檳金', '古董金'], babysbreath: ['白'] },
     foliage: ['eucalyptus', 'dustymiller', 'olive'],
-    outer: [['korean', 'nyStarnight'], ['cone', 'nyStarnight'], ['korean', 'nyChampCotton']], tissue: [['tissue', 'white'], ['tulle', 'white']],
+    outer: [['korean', 'nyStarnight'], ['cone', 'nyStarnight'], ['korean', 'nyChampCotton'], ['korean', 'nyStarlight']], tissue: [['tissue', 'white'], ['tulle', 'white']],
     tie: [['long', 'nyVelvet'], ['long', 'nyChamp'], ['chiffon', 'nyChamp']],
     fortune: '午夜的鐘聲響起時，把願望輕輕說出口。那些看似遙遠的事，正在一點一點靠近你。', card: '願新的一年，溫柔待你。' });
   THEMES.push({ id: 'nySunrise', fest: 'newyear', scenes: ['nySunrise'], cardStyle: 'label', cardTone: 'ny3', emoji: '🌅', name: '第一道曙光', en: 'First Sunrise',
     palette: ['#D99183', '#EDB99D', '#F2D49C', '#F8EEE2'],
-    mains: { nyRose: ['曙光粉', '晨曦白'], tulip: ['蜜桃粉', '鵝黃'], ranunculus: ['香檳杏'] },
+    mains: { nyRose: ['曙光粉', '晨曦白'], nyNarcissus: ['暖陽黃', '蜜金橘'], tulip: ['蜜桃粉'], ranunculus: ['香檳杏'] },
     fillers: { nyBerry: ['玫瑰金'], waxflower: ['純白', '淡粉'], freesia: ['鵝黃'] },
     foliage: ['eucalyptus', 'olive', 'pittosporum'],
     outer: [['korean', 'nySunrise'], ['craft', 'nySunrise'], ['korean', 'nyChampCotton']], tissue: [['tissue', 'white'], ['tissue', 'apricot']],
     tie: [['long', 'nyChamp'], ['chiffon', 'cream']],
     fortune: '新年的第一道光，不急著照亮全部，只是溫柔地落在你身上。重新開始，也是一種勇敢。', card: '重新開始，也是一種勇敢。' });
+  THEMES.push({ id: 'nyChampagne', fest: 'newyear', scenes: ['nyChampagne'], cardStyle: 'label', cardTone: 'ny2', emoji: '🥂', name: '香檳序曲', en: 'Champagne Prelude',
+    palette: ['#BCA16C', '#E4CEA2', '#F1E7D3', '#FAF7EF'],
+    mains: { nyRose: ['香檳金', '晨曦白'], nyNarcissus: ['雪白'], rose: ['香檳白'], ranunculus: ['奶白', '香檳杏'] },
+    fillers: { nyStarFlower: ['淡金黃', '星光白'], nyBerry: ['香檳金'], babysbreath: ['白'] },
+    foliage: ['nyGinkgo', 'eucalyptus', 'dustymiller'],
+    outer: [['korean', 'nyChampCotton'], ['korean', 'nyNews'], ['cone', 'nyNews'], ['korean', 'cream']], tissue: [['tulle', 'white'], ['tissue', 'white']],
+    tie: [['chiffon', 'nyPearl'], ['lace', 'nyPearl'], ['long', 'nyChamp']],
+    fortune: '把祝福斟滿，為走過這一年的自己乾杯。願接下來的每一天，都有值得慶祝的小事。', card: '願你所有的小小願望，都能實現。' });
+  THEMES.push({ id: 'nyRenewal', fest: 'newyear', scenes: ['sun', 'paper'], cardStyle: 'stake', cardTone: 'ny4', emoji: '🌱', name: '萬物新生', en: 'New Beginnings',
+    palette: ['#536B55', '#93A48A', '#CDD4B9', '#F1EADB'],
+    mains: { nyNarcissus: ['雪白', '暖陽黃'], nyHydrangea: ['月光白'], tulip: ['純白'], ranunculus: ['奶白'] },
+    fillers: { nyStarFlower: ['星光白'], chamomile: ['純白'], babysbreath: ['白'] },
+    foliage: ['nyGinkgo', 'nyGinkgo', 'eucalyptus', 'olive', 'fern'],
+    outer: [['korean', 'nyGoldline'], ['craft', 'botanical'], ['korean', 'cotton']], tissue: [['tissue', 'white'], ['news', 'beige']],
+    tie: [['jute', 'forest'], ['long', 'forest'], ['long', 'nyChamp']],
+    fortune: '不必急著追趕別人的季節。每一株植物都有自己的盛開時間，慢慢來，也很好。', card: '按照自己的速度，慢慢盛開。' });
   const NY_THEMES = THEMES.filter(t => t.fest === 'newyear');
   // 進行中的節慶依目前切換的節慶抽特調（有多套主題時隨機一套）；其他時候：25% 季節限定特調，其餘四個主題平均抽
   const pickTheme = () => { const fs = state.festival ? THEMES.filter(t => t.id === state.festival || t.fest === state.festival) : [];
@@ -3628,7 +3800,7 @@
       txt(W, H - 1, 6.8, sub, `FROM　${c.sign || '…'}`, 'text-anchor="end" letter-spacing=".3"') + '</svg>';
   }
   let orderMeta = { no: '', date: '' };
-  const FREEZE_CSS = '.tw,.fw{animation:none!important}.fw{opacity:var(--o,.5)!important;transform:none!important}';
+  const FREEZE_CSS = '.tw,.fw,.conf{animation:none!important}.fw{opacity:var(--o,.5)!important;transform:none!important}';
   // 產生花束圖（3 倍解析度）
   async function bouquetCanvas(transparent = false) {
       const comp = flowerComposite(), defs = $('#globalDefs defs').outerHTML, s = Math.min(canvasWrap.clientWidth / 360, canvasWrap.clientHeight / 480);
