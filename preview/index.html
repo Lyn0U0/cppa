@@ -98,6 +98,20 @@
   .conf { animation: confDrift var(--d, 18s) linear var(--dl, 0s) infinite; }
   .anim-paused .tw, .anim-paused .fw, .anim-paused .conf { animation-play-state: paused; }
   @media (prefers-reduced-motion: reduce) { .tw, .fw, .conf { animation: none !important; } .fw { opacity: var(--o, .5); } }
+  .ny-entry { background: #FBF7EE; border: 1px solid #D9C9A2; color: #3E3328; }
+  .ny-entry:active { transform: scale(.98); }
+  .year-card { background: linear-gradient(180deg, #FBF7EE, #F3EAD8); color: #4A403A; box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .5); }
+  .wish-chip { border-radius: 999px; border: 1px solid #D8CBB5; background: #fff; padding: 5px 12px; font-size: 12.5px; color: #5C4B37; }
+  .wish-chip.on { background: #19283F; border-color: #19283F; color: #F3EBDD; }
+  @keyframes slipShake { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-7deg); } 30% { transform: rotate(6deg); } 45% { transform: rotate(-4deg); } 60% { transform: rotate(3deg) translateY(-4px); } 80% { transform: translateY(-10px) scale(1.04); } }
+  .slip-wrap.shake .slip { animation: slipShake 1.1s ease-in-out both; transform-origin: 50% 100%; }
+  .ysp { position: absolute; left: 50%; top: 45%; width: 6px; height: 6px; margin: -3px; border-radius: 999px; background: #E6CD94; box-shadow: 0 0 6px #F3E2B8; opacity: 0; animation: yspark .75s ease-out var(--dl) forwards; }
+  @keyframes yspark { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1); } }
+  @keyframes bloomIn { from { opacity: 0; transform: scale(.6) rotate(-12deg); } to { opacity: 1; transform: none; } }
+  .bloom-in { animation: bloomIn .6s cubic-bezier(.2, .9, .3, 1.2) both; }
+  .year-res > * { animation: bloomIn .5s ease-out both; }
+  @media (prefers-reduced-motion: reduce) { .bloom-in, .year-res > *, .slip-wrap.shake .slip, .ysp { animation: none !important; } }
+  .fortune.ssr { border-color: #C9A866 !important; background: linear-gradient(180deg, #FFFDF6, #FBF1DA) !important; box-shadow: 0 0 0 1px rgba(201, 168, 102, .35), 0 8px 22px -10px rgba(156, 126, 69, .5); }
   .order .nyc { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; color: #9C7E45; }
   .lucky-menu .lm-christmas { background: #FBEDEC; border-color: #D98C90; }
   .lucky-menu .lm-halloween { background: #FFF1E4; border-color: #E8B48A; color: #A8501E; }
@@ -430,7 +444,7 @@
     <div id="fortune" class="fortune hide absolute left-3 right-3 bottom-2 z-[35] rounded-xl bg-white border border-[#D5D5CE] px-3 py-2" role="status" aria-live="polite">
       <div class="flex items-center gap-2">
         <div class="min-w-0 flex-1">
-          <div class="text-[9.5px] tracking-[.18em] text-[#888] leading-tight">TODAY'S FORTUNE · 今日花籤</div>
+          <div id="fortuneLabel" class="text-[9.5px] tracking-[.18em] text-[#888] leading-tight">TODAY'S FORTUNE · 今日花籤</div>
           <div id="fortuneTitle" class="text-[13px] font-bold leading-tight mt-0.5 truncate"></div>
         </div>
         <button id="fortuneToCard" class="shrink-0 rounded-full border border-[#555] px-2.5 py-1 text-[11px] active:scale-95 transition">編輯小卡</button>
@@ -483,6 +497,27 @@
   <div id="toast" class="toast hide absolute left-1/2 -translate-x-1/2 top-[calc(8%+50px)] z-[60] rounded-full bg-[#333] text-white text-[12.5px] px-4 py-2 pointer-events-none whitespace-nowrap"></div>
 
   <!-- PNG 匯出預覽（瀏覽器擋下載時可長按／右鍵另存） -->
+  <div id="yearModal" class="modal hide absolute inset-0 z-[93] flex items-center justify-center px-5" style="background:rgba(17,26,42,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)">
+    <div class="year-card relative w-full max-w-[330px] max-h-[94%] overflow-y-auto no-scrollbar rounded-2xl px-5 pt-5 pb-4 text-center">
+      <button id="yearClose" class="absolute right-3 top-2 w-7 h-7 text-[20px] leading-none text-[#8C7E72]" aria-label="關閉年度花籤">×</button>
+      <div class="text-[9.5px] tracking-[.22em] text-[#9C7E45]">2027 YEAR FORTUNE · 年度花籤</div>
+      <div id="yearBody"></div>
+      <p class="text-[10px] text-[#A0927F] mt-3 leading-snug">年度花籤是一份送給新年的創意祝福，不是對未來的預測 🌱<br>可以一直重抽，不需要登入、也不必分享</p>
+    </div>
+  </div>
+  <div id="letterModal" class="modal hide absolute inset-0 z-[93] flex items-center justify-center px-5" style="background:rgba(17,26,42,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)">
+    <div class="year-card relative w-full max-w-[330px] max-h-[94%] overflow-y-auto no-scrollbar rounded-2xl px-5 pt-5 pb-4">
+      <button id="letterClose" class="absolute right-3 top-2 w-7 h-7 text-[20px] leading-none text-[#8C7E72]" aria-label="關閉">×</button>
+      <div class="text-[9.5px] tracking-[.22em] text-[#9C7E45] text-center">A LETTER TO MY FUTURE SELF</div>
+      <div class="text-[17px] font-medium text-center mt-1">💌 給 2027 年的自己</div>
+      <div class="text-[12px] mt-3 font-medium">1. 選一個年度願望</div>
+      <div id="letterWishes" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+      <div class="text-[12px] mt-3 font-medium">2. 寫一句想送給未來自己的話。</div>
+      <textarea id="letterText" maxlength="36" rows="3" class="mt-1.5 w-full rounded-xl border border-[#D8CBB5] bg-white px-3 py-2 text-[13.5px] leading-relaxed outline-none focus:border-[#9C7E45] resize-none"></textarea>
+      <div class="text-[10.5px] text-[#8C7E72] leading-snug">沒有填寫也沒關係，會依願望放上一句祝福。小卡：TO 2027 年的自己・FROM 2026 年的自己，之後都能再修改。</div>
+      <button id="letterMake" class="mt-3 w-full rounded-full bg-[#19283F] text-[#F3EBDD] py-2.5 text-[13.5px]">生成專屬花束</button>
+    </div>
+  </div>
   <div id="shareModal" class="modal hide absolute inset-0 z-[94] flex flex-col items-center gap-2.5 px-5 pt-5 pb-5" style="background:rgba(36,30,27,.92);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)">
     <div class="text-white text-[15px] font-medium">選擇輸出版型</div>
     <div id="fmtTabs" class="fmt-tabs" role="tablist">
@@ -2342,6 +2377,10 @@
         `<g fill="none" stroke="#A8B08A" stroke-width=".45" opacity=".85"><path d="M9 ${H - 6.2} q 6 1, 12 -.6"/><path d="M13 ${H - 5.8} c .6 -2, 2.2 -2.8, 3.6 -2.6 c -.4 1.4, -1.8 2.4, -3.6 2.6 Z"/></g>` },
   ];
   NY_CARDS.forEach(t => CARD_TONES.push({ ...t, fest: 'newyear' }));
+  // SSR 零點奇蹟專屬小卡（只會隨隱藏版花束出現）
+  CARD_TONES.push({ id: 'ny7', title: 'Midnight Miracle', n: '零點奇蹟', c: '#19283F', ink: '#F3E3B6', sub: '#D6B77A', edge: '#C9A866', fest: 'newyear',
+    art: (W, H) => `<rect x="2.4" y="2.4" width="${W - 4.8}" height="${H - 4.8}" fill="none" stroke="#D6B77A" stroke-width=".6"/><rect x="4.2" y="4.2" width="${W - 8.4}" height="${H - 8.4}" fill="none" stroke="#D6B77A" stroke-width=".3"/>` +
+      `${star4(W - 2.4, 2.4, .9, '#E6CD94')}${star4(2.4, H - 2.4, .9, '#E6CD94')}${star4(9, H - 6, .4, '#E6CD94')}` });
   const CARD_STYLES = {
     label: { name: '植物學名標籤', short: '學名標籤', en: 'Specimen Label', w: 124, h: 70, def: [214, 380], tilt: -3.5, box: [8, 19, 116, 64], lines: 3 },
     // def＝木棒底端（藏在前包裝紙後面）的位置；rot＝往右斜插的角度
@@ -2899,6 +2938,10 @@
         <div class="text-[9px] tracking-[.22em] opacity-70">2027 NEW YEAR COLLECTION · 新年限定花店</div>
         <div class="text-[14px] font-medium mt-0.5 leading-snug">新的一年，不必急著盛開。</div>
         <div class="text-[12px] italic opacity-80 leading-tight" style="font-family:'Cormorant Garamond',Georgia,serif">Bloom at your own pace.</div></div>
+      <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+        <button data-act="nyyear" class="ny-entry rounded-xl px-2.5 py-2 text-left"><div class="text-[12.5px] font-medium leading-tight">🔮 抽出你的 2027 年度花籤</div><div class="text-[10px] opacity-70 leading-snug mt-0.5">新的一年，會有什麼樣的花為你盛開？</div></button>
+        <button data-act="nyletter" class="ny-entry rounded-xl px-2.5 py-2 text-left"><div class="text-[12.5px] font-medium leading-tight">💌 給 2027 年的自己</div><div class="text-[10px] opacity-70 leading-snug mt-0.5">A Letter to My Future Self・送一束花給未來的自己</div></button>
+      </div>
       <div class="text-[13px] font-medium mt-3">新年主題</div>
       <div class="text-[10.5px] text-[#888] leading-snug">「只換背景」不會動到花材、顏色、位置與包裝；「套用整束」會換成主題花束，之後可再自由編輯</div>
       <div class="grid grid-cols-2 gap-1.5 mt-1.5">${NY_THEMES.map(th => `<div class="rounded-xl border border-[#E0E0DA] bg-white p-2">
@@ -2915,11 +2958,81 @@
             <div class="pointer-events-none flex items-center justify-center w-full" style="height:44px">${cardSVG('label', t.id).replace(/width="\d+" height="\d+"/, 'style="max-width:100%;max-height:44px"')}</div>
             <div class="text-[10.5px] mt-1 leading-tight text-[#6B5A50]">${t.title}</div><div class="text-[9px] text-[#999] leading-tight mt-0.5 line-clamp-2">${t.msg}</div></button>`).join('')}</div></div>`;
   }
+  // 套用 Preset 前：畫面上已有花束就先確認，避免覆蓋使用者的作品
+  const okToReplace = what => !state.flowers.length || confirm(`${what}會換掉目前的花材、包裝與小卡文字，確定要繼續嗎？`);
+  /* ---------- ✦ 2027 年度花籤 ---------- */
+  let yearNow = null;
+  const SLIP = `<svg viewBox="0 0 120 150" class="slip" aria-hidden="true"><rect x="22" y="8" width="76" height="134" rx="6" fill="#19283F" stroke="#C9A866" stroke-width="1.4"/><rect x="28" y="14" width="64" height="122" rx="3" fill="none" stroke="#D6B77A" stroke-width=".6"/>
+    <path d="M60 46 l 3 7.5 l 7.5 3 l -7.5 3 l -3 7.5 l -3 -7.5 l -7.5 -3 l 7.5 -3 Z" fill="#E6CD94"/><text x="60" y="94" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="17" fill="#E6CD94" letter-spacing="1.5">2027</text>
+    <text x="60" y="112" text-anchor="middle" font-family="'Noto Sans TC', sans-serif" font-size="9" fill="#CDB585" letter-spacing="3">年度花籤</text></svg>`;
+  function yearIntroHTML() {
+    return `<div class="text-[17px] font-medium mt-2">抽出你的 2027 年度花籤</div><div class="text-[12px] text-[#8C7E72] mt-0.5">新的一年，會有什麼樣的花為你盛開？</div>
+      <div class="slip-wrap my-3 mx-auto relative" style="width:120px;height:150px">${SLIP}</div>
+      <button data-y="draw" class="rounded-full bg-[#19283F] text-[#F3EBDD] px-7 py-2 text-[13.5px]">✦ 抽籤</button>`;
+  }
+  function yearResultHTML(f) {
+    const m = MAT[f.mat], ci = Math.max(0, m.colors.findIndex(c => c.n === f.color)), th = nyTheme(f.theme);
+    return `<div class="year-res">
+      <div class="text-[22px] font-medium mt-2 tracking-[.08em]">${f.name}</div><div class="text-[13px] italic text-[#9C7E45]" style="font-family:'Cormorant Garamond',Georgia,serif">${f.en}</div>
+      <div class="bloom-in mx-auto my-2 rounded-full bg-white/70 border border-[#E4D6B8] flex items-center justify-center" style="width:112px;height:112px">${flowerSVG(f.mat, ci, m.thumb, 'width:92px;height:92px', { ...newInstance(f.mat, 'full'), v: 'full', dh: 0, dl: 0, seed: 2027 })}</div>
+      <div class="text-[11px] text-[#8C7E72]">代表花材・${m.name}（${f.color}）</div>
+      <p class="text-[13.5px] leading-[1.75] mt-2 text-[#4A403A]">${f.text}</p>
+      <div class="text-[11px] text-[#8C7E72] mt-2">推薦主題・${th.emoji} ${th.name}</div>
+      <div class="flex gap-2 justify-center mt-3"><button data-y="make" class="rounded-full bg-[#19283F] text-[#F3EBDD] px-4 py-2 text-[13px]">製作我的年度花束</button>
+        <button data-y="again" class="rounded-full border border-[#CFC6B8] bg-white px-4 py-2 text-[13px]">↻ 再抽一次</button></div></div>`;
+  }
+  function openYear() { yearNow = null; $('#yearBody').innerHTML = yearIntroHTML(); $('#yearModal').classList.remove('hide'); }
+  async function drawYear() {
+    const pool = YEAR_FORTUNES.filter(f => f !== yearNow), f = pick(pool);
+    if (!reduceMotion) {
+      if (!$('#yearBody .slip-wrap')) $('#yearBody').innerHTML = yearIntroHTML();
+      const w = $('#yearBody .slip-wrap'); w.classList.add('shake'); SFX.chime();
+      w.insertAdjacentHTML('beforeend', Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return `<span class="ysp" style="--dx:${Math.round(Math.cos(a) * 90)}px;--dy:${Math.round(Math.sin(a) * 90)}px;--dl:${(.35 + (i % 4) * .06).toFixed(2)}s"></span>`; }).join(''));
+      await wait(1150);
+    }
+    yearNow = f; $('#yearBody').innerHTML = yearResultHTML(f); SFX.success?.();
+  }
+  $('#yearModal').addEventListener('click', e => {
+    const b = e.target.closest('[data-y]'); if (!b) { if (e.target.id === 'yearModal') $('#yearModal').classList.add('hide'); return; }
+    if (b.dataset.y === 'draw' || b.dataset.y === 'again') drawYear();
+    else if (b.dataset.y === 'make') {
+      const f = yearNow, th = nyTheme(f.theme);
+      if (state.finished || !okToReplace('製作年度花束')) return;
+      $('#yearModal').classList.add('hide');
+      drawLucky('newyear', { ...th, name: f.name, en: f.en, fortune: f.text, yearFortune: f, must: [[f.mat, f.color, 'full']] });
+    }
+  });
+  $('#yearClose').onclick = () => $('#yearModal').classList.add('hide');
+  /* ---------- ✦ 給 2027 年的自己 ---------- */
+  let wishNow = null;
+  function openLetter() {
+    wishNow = null;
+    $('#letterWishes').innerHTML = WISHES.map(w => `<button data-wish="${w.id}" class="wish-chip">${w.label}</button>`).join('');
+    $('#letterText').value = ''; $('#letterText').placeholder = '親愛的自己，希望新的一年……';
+    $('#letterModal').classList.remove('hide');
+  }
+  $('#letterWishes').addEventListener('click', e => {
+    const b = e.target.closest('[data-wish]'); if (!b) return; SFX.tap();
+    wishNow = WISHES.find(w => w.id === b.dataset.wish);
+    $('#letterWishes').querySelectorAll('[data-wish]').forEach(x => x.classList.toggle('on', x === b));
+    $('#letterText').placeholder = wishNow.text;
+  });
+  $('#letterMake').onclick = () => {
+    if (!wishNow) return toast('先選一個年度願望吧');
+    if (state.finished || !okToReplace('生成專屬花束')) return;
+    const w = wishNow, base = w.theme === 'nyhGentle' ? NY_HIDDEN.find(t => t.id === 'nyhGentle') : nyTheme(w.theme);
+    const text = $('#letterText').value.trim() || w.text; // 沒填寫時用願望對應的預設祝福
+    $('#letterModal').classList.add('hide');
+    drawLucky('newyear', { ...base, rarity: undefined, letter: true, name: '給 2027 年的自己', en: 'A Letter to My Future Self',
+      fortune: `年度願望・${w.label}。把這束花送給一年後的自己，到時候再回來看看今天許下的願望。`,
+      card: text, cardTone: 'ny5', cardStyle: 'label', cardTo: '2027 年的自己', cardFrom: '2026 年的自己', must: [[w.must[0], w.must[1], 'full']] });
+  };
+  $('#letterClose').onclick = () => $('#letterModal').classList.add('hide');
   function applyNyTheme(id, mode) {
     const th = THEMES.find(t => t.id === id); if (!th) return;
     if (mode === 'scene') { state.scene = th.scenes[0]; renderScene(); renderWraps(); toast(`已換成「${SCENES[state.scene].short.replace(/^\S+\s/, '')}」背景，花束沒有變動`); return; }
     if (state.finished) return;
-    if (state.flowers.length && !confirm(`套用「${th.name}」會換掉目前的花材、包裝與小卡文字，確定要套用嗎？`)) return;
+    if (!okToReplace(`套用「${th.name}」`)) return;
     drawLucky('newyear', th);
   }
   /* ---------- 工作台 ---------- */
@@ -3303,6 +3416,8 @@
     else if (act === 'deco') return addDeco(val);
     else if (act === 'decoclear') { if (!state.decos.length) return toast('畫布上還沒有裝飾'); state.decos = []; state.selDeco = null; renderDecos(); toast('已清除所有裝飾'); }
     else if (act === 'nytheme') return applyNyTheme(val, t.dataset.mode);
+    else if (act === 'nyyear') return openYear();
+    else if (act === 'nyletter') return openLetter();
     else if (act === 'nycard') {
       const tn = NY_CARDS.find(x => x.id === val); state.card.tone = val; state.card.msg = tn.msg;
       if (state.card.style === 'none') setCardStyle('label'); else renderTag();
@@ -3329,7 +3444,7 @@
   /* ---------- 頂部列 ---------- */
   $('#btnClear').onclick = () => {
     if (!state.flowers.length && !state.decos.length) return toast('花束已經是空的');
-    state.flowers = []; state.sel = null; state.focus = null; state.fortune = null; hideFortune();
+    state.flowers = []; state.sel = null; state.focus = null; state.fortune = null; state.yearFortune = null; hideFortune();
     state.decos = []; state.selDeco = null; renderDecos();
     renderFlowers(); renderWorkspace(); toast('已清空，重新開始吧');
   };
@@ -3438,7 +3553,8 @@
           <div class="tofrom"><span>${c.to ? `<b>TO</b>${esc(c.to)}` : ''}</span><span><b>FROM</b>${esc(c.sign || '…')}</span></div><div class="dash !mx-0 my-2.5"></div>` : ''}
           <p class="poem">${poem}</p>
           <div class="mt-2">${order.map(k => `<div class="row"><span class="k">${MAT[k].name}</span><span class="lead"></span><span class="v">${MAT[k].meaning}</span></div>`).join('')}</div>
-          ${state.fortune ? `<div class="fort"><b class="font-medium" style="color:var(--ink)">今日花籤｜${state.fortune.name}</b><br>${state.fortune.fortune}</div>` : ''}
+          ${state.yearFortune ? `<div class="fort"><b class="font-medium" style="color:var(--ink)">2027 年度花籤｜${state.yearFortune.name}<i class="nyc"> · ${state.yearFortune.en}</i></b><br>代表花材：${MAT[state.yearFortune.mat].name}<br>${state.yearFortune.text}</div>`
+            : state.fortune ? `<div class="fort"><b class="font-medium" style="color:var(--ink)">${state.fortune.rarity ? `隱藏版新年花束｜${state.fortune.rarity}・${state.fortune.name}` : state.fortune.letter ? '給 2027 年的自己' : `今日花籤｜${state.fortune.name}`}</b><br>${state.fortune.fortune}</div>` : ''}
         </div>
         <div class="rule2"></div>
         <div class="foot"><b>HAPPY BOUQUET</b><div>一束花｜一間不會凋謝的數位花店 · happybouquet.work</div></div>
@@ -3669,8 +3785,49 @@
     tie: [['jute', 'forest'], ['long', 'forest'], ['long', 'nyChamp']],
     fortune: '不必急著追趕別人的季節。每一株植物都有自己的盛開時間，慢慢來，也很好。', card: '按照自己的速度，慢慢盛開。' });
   const NY_THEMES = THEMES.filter(t => t.fest === 'newyear');
+  const nyTheme = id => THEMES.find(t => t.id === id);
+  /* ✦ 2027 年度花籤：期間限定的創意祝福（不取代今日花籤，也不宣稱能預測未來）。和隱藏版花束是兩套資料，不綁稀有度 */
+  const YEAR_FORTUNES = [
+    { id: 'dawn', name: '曙光之年', en: 'A New Dawn', mat: 'nyRose', color: '曙光粉', theme: 'nySunrise', text: '你不需要在新年的第一天就成為更好的人。只要願意向前走，就已經是新的開始。' },
+    { id: 'courage', name: '勇氣之年', en: 'The Year of Courage', mat: 'nyNarcissus', color: '暖陽黃', theme: 'nySunrise', text: '願你有離開不適合自己的地方的勇氣，也有走向喜歡的生活的自由。' },
+    { id: 'stars', name: '星願之年', en: 'Written in the Stars', mat: 'nyHydrangea', color: '星空藍', theme: 'nyMidnight', text: '那些看似遙遠的願望，正在你每一次微小的努力裡慢慢靠近。' },
+    { id: 'golden', name: '豐盛之年', en: 'Golden Days', mat: 'nyBerry', color: '古董金', theme: 'nyChampagne', text: '願新的一年不只有努力與收穫，也有不必努力就能感受到的幸福。' },
+    { id: 'pace', name: '自在之年', en: 'Bloom at Your Own Pace', mat: 'nyGinkgo', color: '銀杏金', theme: 'nyRenewal', text: '不必急著追趕別人的季節。每一株植物都有自己的盛開時間。' },
+    { id: 'miracle', name: '奇蹟之年', en: 'Little Miracles', mat: 'nyStarFlower', color: '星光白', theme: 'nyMidnight', text: '願平凡的日子裡，藏著許多意料之外的小小驚喜。' },
+  ];
+  /* ✦ 隱藏版新年花束：🥂 新年幸運花束依權重抽出（N 30%／N 30%／R 18%／R 15%／SR 6%／SSR 1%）。
+     稀有度來自完整組合與專屬祝福，限定素材本身一般使用者都能自由使用 */
+  const NY_HIDDEN = [
+    { ...nyTheme('nySunrise'), id: 'nyhMorning', fest: undefined, rarity: 'N', weight: 30, emoji: '🌅', name: '新年晨光', en: 'New Year Morning',
+      fortune: '新年的第一個早晨，陽光剛好落在你身上。今天什麼都不用急，先好好地深呼吸。' },
+    { id: 'nyhGentle', rarity: 'N', weight: 30, emoji: '🤍', name: '溫柔新歲', en: 'Gentle New Year', scenes: ['paper', 'nySunrise'], cardStyle: 'label', cardTone: 'ny6',
+      mains: { nyRose: ['晨曦白', '曙光粉'], nyHydrangea: ['夢境紫', '月光白'], ranunculus: ['藕粉'] },
+      fillers: { nyStarFlower: ['星光白'], babysbreath: ['淺粉', '白'], waxflower: ['淡粉'] }, foliage: ['eucalyptus', 'dustymiller', 'olive'],
+      outer: [['korean', 'pink'], ['korean', 'nyStarlight'], ['korean', 'cream']], tissue: [['tulle', 'pink'], ['tulle', 'white']], tie: [['chiffon', 'nyPearl'], ['chiffon', 'rose']],
+      fortune: '願新的一年，有人溫柔地記得你，你也溫柔地對待自己。', card: '願接下來的日子，有更多值得期待的事。' },
+    { ...nyTheme('nyChampagne'), id: 'nyhChampagne', fest: undefined, rarity: 'R', weight: 18, name: '香檳祝福', en: 'Champagne Wishes' },
+    { ...nyTheme('nyRenewal'), id: 'nyhRenewal', fest: undefined, rarity: 'R', weight: 15 },
+    { ...nyTheme('nyMidnight'), id: 'nyhMidnight', fest: undefined, rarity: 'SR', weight: 6, scenes: ['nyMidnight', 'nyStars'] },
+    // SSR 零點奇蹟：固定的完整組合＋專屬小卡＋插牌、時鐘與煙火
+    { id: 'nyhMiracle', rarity: 'SSR', weight: 1, emoji: '🌠', name: '零點奇蹟', en: 'Midnight Miracle', scenes: ['nyMidnight'], cardStyle: 'hang', cardTone: 'ny7',
+      fixed: [['nyGinkgo', '銀杏金'], ['nyGinkgo', '銀杏金'], ['nyBerry', '古董金'], ['nyBerry', '香檳金'], ['nyStarFlower', '星光白'], ['nyStarFlower', '淡金黃'],
+        ['nyHydrangea', '星空藍', 'full'], ['nyRose', '香檳金', 'full'], ['nyRose', '曙光粉', 'semi']],
+      outer: [['korean', 'nyStarnight']], tissue: [['tissue', 'white']], tie: [['long', 'nyChamp']], decos: ['ny2027', 'nyClock', 'nyFirework'],
+      fortune: '願所有來不及實現的願望，都在新的一年找到自己的方向。', card: '願所有來不及實現的願望，都在新的一年找到自己的方向。' },
+  ];
+  const pickWeighted = list => { let r = Math.random() * list.reduce((a, x) => a + x.weight, 0); for (const x of list) if ((r -= x.weight) < 0) return x; return list[0]; };
+  // ✦ 給 2027 年的自己：年度願望 → 對應主題與代表花材
+  const WISHES = [
+    { id: 'ease', label: '自在', theme: 'nyRenewal', must: ['nyGinkgo', '銀杏金'], text: '親愛的自己，願你不必急著盛開，照自己的步調慢慢來。' },
+    { id: 'brave', label: '勇氣', theme: 'nySunrise', must: ['nyNarcissus', '暖陽黃'], text: '親愛的自己，願你有勇氣，走向真正喜歡的生活。' },
+    { id: 'health', label: '健康', theme: 'nyRenewal', must: ['nyNarcissus', '雪白'], text: '親愛的自己，願你好好吃飯、好好睡覺，健康平安。' },
+    { id: 'luck', label: '幸運', theme: 'nyChampagne', must: ['nyBerry', '古董金'], text: '親愛的自己，願好運常常在轉角等你。' },
+    { id: 'love', label: '愛與陪伴', theme: 'nyhGentle', must: ['nyRose', '曙光粉'], text: '親愛的自己，願你被愛，也記得好好愛自己。' },
+    { id: 'fresh', label: '新的開始', theme: 'nySunrise', must: ['nyRose', '晨曦白'], text: '親愛的自己，新的一年，從這裡重新出發。' },
+  ];
   // 進行中的節慶依目前切換的節慶抽特調（有多套主題時隨機一套）；其他時候：25% 季節限定特調，其餘四個主題平均抽
-  const pickTheme = () => { const fs = state.festival ? THEMES.filter(t => t.id === state.festival || t.fest === state.festival) : [];
+  const pickTheme = () => { if (state.festival === 'newyear') return pickWeighted(NY_HIDDEN);
+    const fs = state.festival ? THEMES.filter(t => t.id === state.festival || t.fest === state.festival) : [];
     return fs.length ? pick(fs) : Math.random() < .25 ? THEMES[4] : pick(THEMES.slice(0, 4)); };
 
   function generateLucky(th) {
@@ -3684,6 +3841,10 @@
     // 顏色一律只從主題色票挑（柔和粉白系／暖大地系…），不會配出互斥的高彩度色
     const colorFor = (type, names) => { const m = MAT[type], want = pick(names || [m.colors[0].n]); return Math.max(0, m.colors.findIndex(c => c.n === want)); };
 
+    // 固定組合（隱藏版 SSR）：只放指定的花材；其他主題先放代表花材（年度花籤、給未來的自己）再隨機搭配
+    if (th.fixed) th.fixed.forEach(([t, cn, v]) => place(t, colorFor(t, [cn]), v));
+    else {
+    (th.must || []).forEach(([t, cn, v]) => place(t, colorFor(t, [cn]), v));
     // 葉材 2~3 支：撐開寬度與空氣感
     const fol = shuffleArr([...th.foliage]);
     place(fol[0], 0); place(fol[1] || fol[0], 0);
@@ -3702,6 +3863,7 @@
     // 配花 2~4 支（彩虹特調：綠、藍、彩虹滿天星都要插到）
     const fk = shuffleArr(Object.keys(th.fillers));
     for (let i = 0, n = th.rainbow ? fk.length : rint(2, 4); i < n; i++) { const t = fk[i % fk.length]; place(t, colorFor(t, th.fillers[t])); }
+    }
 
     state.layoutSeed = (Math.random() * 1e9) | 0;
     COMPOSE.compose(state.flowers, state.layout, state.layoutSeed).forEach(anchor);
@@ -3712,6 +3874,11 @@
     state.card.msg = th.card; state.card.tone = th.cardTone;
     state.card.style = th.cardStyle; [state.card.x, state.card.y] = CARD_STYLES[th.cardStyle].def;
     state.scene = pick(th.scenes);
+    if ('cardTo' in th) state.card.to = th.cardTo;
+    if ('cardFrom' in th) state.card.sign = th.cardFrom;
+    // 主題附帶的裝飾（例如 SSR 的年份插牌、午夜時鐘、煙火）：依序找空位插好
+    if (th.decos) { state.decos = []; state.selDeco = null; th.decos.forEach(k => state.decos.push({ id: 'd' + uidN++, kind: k, ...decoSpot(k) })); }
+    state.yearFortune = th.yearFortune || null;
     state.fortune = th;
   }
 
@@ -3731,6 +3898,8 @@
   }
 
   function showFortune(th) {
+    $('#fortuneLabel').textContent = th.yearFortune ? 'YEAR FORTUNE · 2027 年度花籤' : th.rarity ? `HIDDEN · 隱藏版新年花束 ${th.rarity}` : th.letter ? 'FUTURE SELF · 給 2027 年的自己' : "TODAY'S FORTUNE · 今日花籤";
+    $('#fortune').classList.toggle('ssr', th.rarity === 'SSR');
     $('#fortuneTitle').textContent = `${th.name} · ${th.en}`;
     $('#fortuneText').textContent = th.fortune;
     $('#fortune').classList.remove('hide');
@@ -3750,6 +3919,9 @@
     await wait(600);
     const th = forced || pickTheme();
     generateLucky(th);
+    if (th.decos) renderDecos();
+    if (th.rarity === 'SSR') setTimeout(() => { magicBurst(); SFX.success(); toast('🌠 恭喜抽中 SSR 隱藏版「零點奇蹟」！'); }, 500);
+    else if (th.rarity) setTimeout(() => toast(`抽中 ${th.rarity} 隱藏版新年花束「${th.name}」`), 500);
     renderWraps(); renderRibbon(); renderTag(); renderScene();
     const fi = FEST_INFO[state.festival];
     state.tab = fi ? fi.tab : 'main'; state.activeMat = fi ? fi.mat : state.flowers[state.flowers.length - 1].type;
